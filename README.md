@@ -16,7 +16,7 @@ This project is developed as a final project for a C programming course.
 
 ## Planned Features
 
-- 15 × 15 Gomoku board
+- 15 × 15 Gomoku board (o)
 - Two-player game mode
 - Turn-based gameplay
 - Stone placement and board display
@@ -46,15 +46,43 @@ This project is developed as a final project for a C programming course.
 - [ ] Test and fix bugs
 - [ ] Complete project documentation
 
-## How to Compile and Run
+## How to Build and Run
 
-Compile the source code using GCC:
+### Requirements
+- Windows 10 or Windows 11
+- Visual Studio Code
+- GCC (MinGW-w64)
 
-`gcc main.c -o gomoku`
+### Step 1. Open the Project
 
-Run the program on Windows:
+Open the C-Gomoku project folder in Visual Studio Code.
 
-`.\gomoku.exe`
+### Step 2. Compile the Program
+
+Open the terminal and enter the following command:
+
+```bash
+gcc src/main.c src/board.c -Iinclude -o gomoku.exe
+```
+
+### Step 3. Run the Program
+
+Execute the compiled program using the following command:
+
+```powershell
+.\gomoku.exe
+```
+
+The program displays a 15x15 Gomoku board in the console.
+
+### Board Symbols
+
+| Symbol | Description |
+|--------|-------------|
+| + | Empty space |
+| X | Black stone |
+| O | White stone |
+
 
 ## Expected Outcomes
 
