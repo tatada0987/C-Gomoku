@@ -1,18 +1,102 @@
 #include <stdio.h>
+#include <stdlib.h>
+
 #include "board.h"
+#include "input.h"
+#include "game.h"
 
 int main(void)
 {
-    printf("========================\n");
-    printf("         GOMOKU         \n");
-    printf("========================\n");
+    GameState game;
 
-    // 오목판 초기화
-    initBoard();
+    int key;
 
+    const char *message = "Place a stone.";
 
-    // 오목판 출력
-    printBoard();
+    // Initialize the game
+    initGame(&game);
+
+    // Main game loop
+    while (game.running)
+    {
+        system("cls");
+
+        printf("========================\n");
+        printf("         GOMOKU         \n");
+        printf("========================\n");
+
+        printf("\nGame Mode: Two Player\n");
+
+        printf("Current Turn: %s\n",
+               getPlayerName(game.currentPlayer));
+
+        // Display the board
+        printBoard(
+            game.cursorRow,
+            game.cursorCol
+        );
+
+        // Display game information
+        printf("\nCursor: (%d, %d)\n",
+               game.cursorRow + 1,
+               game.cursorCol + 1);
+
+        printf("Move Count: %d\n",
+               game.moveCount);
+
+        printf("\nArrow Keys : Move Cursor\n");
+        printf("Enter      : Place Stone\n");
+        printf("ESC        : Exit Game\n");
+
+        printf("\n%s\n", message);
+
+        // Read keyboard input
+        key = getInput();
+
+        switch (key)
+        {
+            case KEY_UP:
+            case KEY_DOWN:
+            case KEY_LEFT:
+            case KEY_RIGHT:
+
+                moveCursor(
+                    key,
+                    &game.cursorRow,
+                    &game.cursorCol
+                );
+
+                message = "Place a stone.";
+
+                break;
+
+            case KEY_ENTER:
+
+                if (playMove(&game))
+                {
+                    message =
+                        "Stone placed successfully.";
+                }
+                else
+                {
+                    message =
+                        "Invalid move! Try again.";
+                }
+
+                break;
+
+            case KEY_ESC:
+
+                game.running = 0;
+
+                break;
+
+            default:
+                break;
+        }
+    }
+
+    printf("\nGame terminated.\n");
 
     return 0;
 }
