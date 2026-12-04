@@ -10,6 +10,8 @@
 extern int board[BOARD_SIZE][BOARD_SIZE];
 
 void initBoard(void);
-void printBoard(void);
+void printBoard(int cursorRow, int cursorCol);
+
+int placeStone(int row, int col, int player);
 
 #endif

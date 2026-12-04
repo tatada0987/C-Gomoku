@@ -1,10 +1,10 @@
 #include <stdio.h>
 #include "board.h"
 
-// 오목판 배열 정의
+// Define the game board
 int board[BOARD_SIZE][BOARD_SIZE];
 
-// 오목판 초기화
+// Initialize the board
 void initBoard(void)
 {
     for (int row = 0; row < BOARD_SIZE; row++)
@@ -16,13 +16,12 @@ void initBoard(void)
     }
 }
 
-// 오목판 출력
-void printBoard(void)
+// Display the board and cursor
+void printBoard(int cursorRow, int cursorCol)
 {
-    printf("\n");
-    printf("   ");
+    printf("\n   ");
 
-    // 열 번호 출력
+    // Display column numbers
     for (int col = 0; col < BOARD_SIZE; col++)
     {
         printf("%2d ", col + 1);
@@ -30,25 +29,36 @@ void printBoard(void)
 
     printf("\n");
 
-    // 오목판 출력
     for (int row = 0; row < BOARD_SIZE; row++)
     {
-        // 행 번호 출력
+        // Display row numbers
         printf("%2d ", row + 1);
 
         for (int col = 0; col < BOARD_SIZE; col++)
         {
-            if (board[row][col] == EMPTY)
+            char symbol;
+
+            if (board[row][col] == BLACK)
             {
-                printf(" + ");
-            }
-            else if (board[row][col] == BLACK)
-            {
-                printf(" X ");
+                symbol = 'X';
             }
             else if (board[row][col] == WHITE)
             {
-                printf(" O ");
+                symbol = 'O';
+            }
+            else
+            {
+                symbol = '+';
+            }
+
+            // Highlight the current cursor position
+            if (row == cursorRow && col == cursorCol)
+            {
+                printf("[%c]", symbol);
+            }
+            else
+            {
+                printf(" %c ", symbol);
             }
         }
 
@@ -58,4 +68,32 @@ void printBoard(void)
     printf("\n");
     printf("X : Black Stone\n");
     printf("O : White Stone\n");
+    printf("[ ] : Cursor Position\n");
+}
+
+// Place a stone on the board
+int placeStone(int row, int col, int player)
+{
+    // Check board boundaries
+    if (row < 0 || row >= BOARD_SIZE ||
+        col < 0 || col >= BOARD_SIZE)
+    {
+        return 0;
+    }
+
+    // Check whether the position is occupied
+    if (board[row][col] != EMPTY)
+    {
+        return 0;
+    }
+
+    // Check the stone type
+    if (player != BLACK && player != WHITE)
+    {
+        return 0;
+    }
+
+    board[row][col] = player;
+
+    return 1;
 }
