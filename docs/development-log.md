@@ -1,163 +1,273 @@
 # Development Log
 
+## C-Gomoku
+
+- Language: C
+- Environment: Windows / Visual Studio Code / GCC
+- Version control: Git and GitHub
+- Project type: Individual university C programming final project (2026)
+
+---
+
 ## 2026-11-30
 
-### Stage 1: Project Planning and Development Environment Setup
+### Step 1. Project Planning and Environment Setup
 
-### Objectives
-- Analyze the project topic and requirements.
-- Create a GitHub repository.
-- Verify the development environment.
-- Design the basic project structure.
+**Objectives:** Select the project, analyze the requirements, plan the development roadmap, prepare the compiler and repository, and establish the initial folder structure.
 
-### Tasks Completed
-- Describe the tasks that were actually completed.
+**Development work:** Selected a console-based Gomoku game, defined the intended freestyle rules and 15x15 board, created the C-Gomoku repository, prepared README.md and documentation, and organized the project for modular development.
 
-### Issues Encountered
-- Describe any issues encountered during the development process.
+**Technologies:** C, VS Code, GCC, Git, GitHub, Markdown.
 
-### Solutions
-- Describe how the issues were resolved.
+**Problems and troubleshooting:** The repository was initially cloned inside another project directory. Windows also reported that the folder was in use when attempting to move it. Closing applications and moving the repository as a complete folder were recommended. GCC setup using MSYS2 UCRT64 and the Windows PATH was explained. The exact folder-locking process was not confirmed.
 
-### Lessons Learned
-- Describe what was learned during the development process.
+**Results:** The project environment was prepared and development proceeded to the board implementation. GCC was subsequently confirmed to execute compiler commands.
 
-### Next Steps
-- Implement the Gomoku board using a two-dimensional array.
+**Lessons learned:** Repository organization, independent project directories, compiler setup, and development documentation.
 
-## Step 2. Gomoku Board Implementation
+**Next steps:** Create and render the board using a two-dimensional array.
 
-### Development Objectives
-- Implement a 15x15 Gomoku board.
-- Initialize and display the board.
-- Separate source files and header files.
+---
 
-### Implemented Features
-- Created a two-dimensional array for the game board.
-- Created board.c and board.h.
-- Implemented the initBoard() function.
-- Implemented the printBoard() function.
-- Added row and column numbers.
-- Added symbols for black and white stones.
+## 2026-12-01
 
-### Technologies Used
-- Two-dimensional arrays
-- Nested loops
-- Macro constants
-- External variable declarations
-- Header files
-- Modular programming
+### Step 2. Gomoku Board Implementation
 
-### Problems Encountered
-- GCC could not locate the source files because the
-  terminal was opened in the parent directory.
-- The EMPTY, BLACK, and WHITE constants were not
-  recognized during compilation.
+**Objectives:** Implement and initialize the 15x15 board, display coordinates and stone symbols, and separate declarations from implementations.
 
-### Troubleshooting
-- Changed the working directory to the correct
-  project folder.
-- Checked the macro definitions in board.h.
-- Checked the header file inclusion and compiler options.
+**Development work:** Created board.c and board.h, defined BOARD_SIZE, EMPTY, BLACK and WHITE, introduced the shared two-dimensional array, and implemented initBoard() and printBoard(). Test stones were used to verify rendering.
 
-### Test Results
-- Compilation: Passed
-- Board initialization: Passed
-- Board display: Passed
-- Black and white stone display: Passed
+**Technologies:** Arrays, nested loops, conditions, macro constants, extern declarations, headers, modular programming.
 
-### Lessons Learned
-- How to manage a game board using a two-dimensional array.
-- How to separate declarations and implementations.
-- How to compile multiple C source files using GCC.
-- How to troubleshoot compilation errors.
+### Problems Encountered and Troubleshooting
 
-### Next Steps
-- Implement keyboard input.
-- Implement cursor movement.
-- Implement stone placement using the Enter key.
+1. **Incorrect source path:** GCC reported `src/main.c: No such file or directory` and `src/board.c: No such file or directory`. The actual repository was nested inside another C-Gomoku folder. Changing into the inner directory resolved source file lookup.
+2. **Undefined constants:** GCC reported EMPTY, BLACK and WHITE as undeclared. The recommended checks were the macro definitions, header inclusion, saved file contents and -Iinclude. The exact original cause was not independently confirmed.
+3. **Git push rejected:** The remote contained changes missing from the local branch. Errors included `fetch first` and `non-fast-forward`. The suggested integration command was `git pull --rebase origin main`. Git status later showed a rebase in progress, and `git rebase --continue` was recommended. The design document was also identified as untracked and was added to version control. Successful upload was reported.
+
+### Results
+
+| Item | Result |
+|---|---|
+| Source file lookup | Resolved |
+| Board rendering and test stones | Observed in a subsequent console screenshot |
+| Repository upload | Reported successful |
+| Individual initialization tests | Detailed results not recorded |
+
+**Lessons learned:** Managing arrays, compiling multiple source files, troubleshooting paths and headers, integrating remote changes, preserving Git history.
+
+**Next steps:** Keyboard input and cursor control.
+
+---
 
 ## 2026-12-03
 
 ### Step 3. Keyboard Input and Cursor Control
 
-### Development Objectives
+**Objectives:** Enable arrow-key movement, highlight the cursor, prevent out-of-bounds movement and duplicate placement, place stones with Enter, and exit with ESC.
 
-- Implement real-time keyboard input.
-- Enable cursor movement using the arrow keys.
-- Highlight the current cursor position.
-- Prevent the cursor from moving outside the board.
-- Implement stone placement using the Enter key.
-- Prevent duplicate stone placement.
-- Implement game termination using the ESC key.
+**Development work:** Created input.c and input.h; introduced key constants; implemented getInput() with _getch() and extended-key handling; implemented moveCursor() with pointer parameters; extended printBoard() with cursor coordinates; added placeStone() with coordinate, occupancy, and stone-type validation; introduced the game loop, move counter, and status messages. Updated the build instructions and README.
 
-### Implementation Details
+**Technologies:** conio.h, _getch(), pointers, switch statements, while loops, macros, input validation, modular programming, console screen management.
 
-- Created input.c and input.h.
-- Implemented keyboard input using _getch().
-- Defined constants for keyboard input.
-- Implemented the getInput() function.
-- Implemented the moveCursor() function.
-- Modified printBoard() to display the cursor.
-- Implemented the placeStone() function.
-- Added board boundary validation.
-- Added occupied position validation.
-- Implemented a continuous game loop.
-- Added a move counter and status messages.
+**Design considerations:** Only valid keys should trigger actions. Cursor indices must remain within the board. Only successful placements increment the move counter. Each rendered cell occupies three characters to keep alignment stable.
 
-### Technologies Used
+| Test | Expected result |
+|---|---|
+| Arrow input | Correct cursor movement |
+| Bounds | No movement outside board |
+| Enter | Black stone placed |
+| Duplicate | Move rejected |
+| Move counter | Increment only after successful placement |
+| ESC | Program exits |
 
-- conio.h and _getch()
-- Pointer parameters
-- Switch statements
-- While loops
-- Macro constants
-- Two-dimensional arrays
-- Conditional statements
-- Modular programming
-- Console screen management
+**Results:** The keyboard control stage was reported complete before Step 4. Individual test outcomes were not recorded separately.
 
-### Design Considerations
+**Lessons learned:** Extended keyboard codes, real-time input, pointer-based updates, game loops, validation, and separating input from board logic.
 
-- Extended keyboard inputs require two calls to
-  _getch().
-- Cursor coordinates must remain within the valid
-  board boundaries.
-- Stone placement must be rejected when a position
-  is already occupied.
-- The move counter must increase only after a
-  successful move.
+**Limitations at this stage:** Black stones only; no turn switching, victory detection, or draw detection; possible console flicker.
+
+**Next steps:** Introduce GameState and local two-player turn management.
+
+---
+
+## 2026-12-04
+
+### Step 4. Turn-Based Gameplay
+
+**Objectives:** Implement alternating black and white turns, display the current player, reject invalid moves without changing turns, and manage state using a structure.
+
+**Development work:** Created game.c and game.h; defined GameState with cursorRow, cursorCol, currentPlayer, moveCount, and running; implemented initGame(), changeTurn(), playMove(), and getPlayerName(); integrated the board and input modules with main.c; updated the console interface and documentation.
+
+**Technologies:** Structures, typedef, structure pointers, arrow operator, conditional statements, return values, function reuse, state management, modular programming.
+
+### Problem Encountered: Outdated Executable
+
+Running gomoku.exe displayed the old Step 2 board with four predefined central stones. The current player and move count were absent, and the program terminated immediately. The supplied main.c was reviewed and matched the Step 4 design. An outdated executable or unsuccessful rebuild was identified as the likely cause.
+
+**Troubleshooting procedure:** Save all source files, inspect the saved main.c, remove the outdated executable if necessary, rebuild all source modules, inspect the compiler exit code, and execute only after successful compilation.
+
+```powershell
+gcc src/main.c src/board.c src/input.c src/game.c -Iinclude -Wall -Wextra -o gomoku.exe
+if ($LASTEXITCODE -eq 0) { .\gomoku.exe }
+```
+
+**Result:** Successful execution was reported after troubleshooting. A later git status screenshot showed board.h and board.c as modified and input.h and input.c as untracked. Committing these dependencies was recommended so a fresh clone could be compiled. The developer subsequently reported completing Step 4 code and documentation updates.
 
 ### Test Results
 
-- Compilation: Pending verification
-- Keyboard input: Pending verification
-- Cursor movement: Pending verification
-- Boundary validation: Pending verification
-- Stone placement: Pending verification
-- Duplicate move prevention: Pending verification
-- Move counter: Pending verification
-- Game termination: Pending verification
+| Item | Result |
+|---|---|
+| Updated program launch | Reported successful |
+| Outdated executable issue | Reported resolved |
+| Game state and turn management implementation | Reported complete |
+| Individual turn, counter, duplicate move and ESC tests | Detailed outcomes not separately recorded |
 
-### Lessons Learned
+**Lessons learned:** Structure pointers, centralized state, function reuse, source versus executable files, recompilation, compiler exit codes, and tracking all required source files in Git.
 
-- How to handle real-time keyboard input in C.
-- How extended keyboard codes work.
-- How to modify original variables using pointers.
-- How to validate two-dimensional array indices.
-- How to implement a basic game loop.
-- How to separate input handling from game logic.
+**Limitations at this stage:** No victory/draw detection, no restart, undo, persistence or AI. Text rendering can flicker.
+
+**Next steps:** Implement directional victory detection, draws, final results and move blocking.
+
+---
+
+## 2026-12-05
+
+### Step 5. Win and Draw Detection
+
+**Status:** Implementation and reference tests prepared. Local Windows integration, manual verification and GitHub upload are pending confirmation.
+
+### Development Objectives
+
+- Detect victories horizontally, vertically and along both diagonal axes.
+- Count consecutive matching stones in opposite directions from the last move.
+- Support five or more stones under freestyle rules.
+- Detect a full-board draw and prioritize victory on the final move.
+- Display the final board and match result.
+- Prevent moves after match completion.
+- Create repeatable automated tests.
+
+### Implementation Details
+
+The supplied Step 5 implementation makes the following changes:
+
+- Add WIN_COUNT and gameOver, winner, isDraw to game.h.
+- Reset all new result flags in initGame().
+- Implement countDirection() and checkWin() using a four-direction vector array.
+- Implement checkDraw() using the successful move counter.
+- Modify playMove() to reject terminal-state moves and evaluate victory before draw and turn switching.
+- Modify main.c to display the final board, winner or draw, total moves, and ESC instruction.
+- Add tests/test_game.c for deterministic assertion-based testing.
+- Update README.md and the program design document.
+
+### Technologies Used
+
+- Directional vectors and bidirectional linear search
+- Nested array access and boundary validation
+- Function return values and early termination
+- Structure flags and state invariants
+- Constant-time draw detection
+- Assertion-based unit and integration testing
+
+### Algorithm Design
+
+For each of the four axes (0,1), (1,0), (1,1), and (1,-1), the winning line length equals one for the last stone plus the count of contiguous matching stones in both directions. A total of five or more wins. The search stops at a board boundary, empty cell, or opposing stone. The worst-case runtime is O(N) for board side length N, and auxiliary memory is O(1).
+
+Draw detection compares moveCount against BOARD_SIZE * BOARD_SIZE after checking for victory. It relies on accurate move-count maintenance; future undo and load operations must preserve this invariant.
+
+### Design Considerations
+
+- Validate coordinates before indexing the array.
+- Do not count the last stone twice.
+- Check win before draw and before changing currentPlayer.
+- Keep running and gameOver separate so the result remains visible.
+- Reject further moves in both the main loop and game module.
+- Test both colors, middle placements, edges, interrupted lines, overlines and final-cell outcomes.
+
+### Reference Test Results
+
+The supplied test source was compiled against reconstructed versions of the board and Step 5 game modules in a Linux GCC environment with `-Wall -Wextra -Werror` and AddressSanitizer/UndefinedBehaviorSanitizer. All assertions passed. This result does not establish that the developer's local files or interactive Windows build have passed.
+
+| Reference logic test | Result |
+|---|---|
+| Four axes, both colors | Passed |
+| Four-stone negative cases | Passed |
+| Overline, edge and corner detection | Passed |
+| Interrupted line and invalid coordinates/player | Passed |
+| Valid turns and duplicate rejection | Passed |
+| Winner recording and post-game rejection | Passed |
+| State reinitialization | Passed |
+| Full-board draw fixture | Passed |
+| Final-cell victory priority fixture | Passed |
+
+### Local Verification Checklist
+
+| Test | Local result |
+|---|---|
+| Windows compilation | Pending |
+| Automated test executable | Pending |
+| Interactive horizontal / vertical wins | Pending |
+| Both interactive diagonal wins | Pending |
+| White winner display | Pending |
+| Final board and result display | Pending |
+| Post-game keyboard handling | Pending |
+| ESC termination | Pending |
+| GitHub commit and push | Pending |
+
+Replace pending entries only after actual verification. No new local error has yet been reported for Step 5.
+
+### Build Commands
+
+```powershell
+gcc src/main.c src/board.c src/input.c src/game.c -Iinclude -Wall -Wextra -o gomoku.exe
+if ($LASTEXITCODE -eq 0) { .\gomoku.exe }
+```
+
+```powershell
+gcc tests/test_game.c src/board.c src/game.c -Iinclude -Wall -Wextra -o test_game.exe
+if ($LASTEXITCODE -eq 0) { .\test_game.exe }
+```
+
+### Learning Objectives and Review
+
+- Explain why checking only the last move is sufficient under normal game progression.
+- Explain how reversing a vector searches the opposite direction.
+- Understand short-circuit boundary checks and early returns.
+- Explain the importance of terminal-state flags and move-count invariants.
+- Distinguish test fixtures from interactive game sessions.
+- Record actual results instead of assuming that supplied code works locally.
 
 ### Current Limitations
 
-- Only black stones can be placed.
-- Turn management has not been implemented.
-- Win and draw detection are not available.
-- Clearing the console may cause screen flickering.
+The current design ends matches and displays results, but does not ask for a rematch yet. Main menu, undo, persistence, AI, replay and UI improvements remain planned. Windows interactive behavior is not covered by the reference logic tests.
 
 ### Next Steps
 
-- Implement black and white player turns.
-- Implement two-player gameplay.
-- Display the current player.
-- Change turns only after a successful move.
+- Verify Step 5 on the local Windows environment and commit tested files.
+- Implement main menu and replay/restart selection in Step 6.
+- Reuse initGame() to reset the board, player and result flags.
+
+---
+
+## Overall Development Summary
+
+| Step | Development stage | Status |
+|---|---|---|
+| 1 | Planning and environment setup | Completed (reported) |
+| 2 | Board implementation | Completed (reported) |
+| 3 | Keyboard input and cursor control | Completed (reported) |
+| 4 | Turn-based gameplay | Completed (reported) |
+| 5 | Win and draw detection | Implementation prepared; local verification pending |
+| 6 | Main menu and restart | Planned |
+| 7 | Undo | Planned |
+| 8 | Save and load | Planned |
+| 9 | AI opponent | Planned |
+| 10 | Match history and replay | Planned |
+| 11 | Console UI improvement | Planned |
+| 12 | Testing and debugging | Planned |
+| 13 | Final documentation | Planned |
+| 14 | Release and submission | Planned |
+
+**Last updated:** December 5, 2026
+
+**Attribution note:** ChatGPT provided development explanations, sample code, tests and documentation drafts. The developer must review, understand and independently implement or adapt the material according to the course's authorship and attribution requirements. Dates follow the recorded development stages; local results should be updated to match actual work.
