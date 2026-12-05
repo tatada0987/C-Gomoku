@@ -8,7 +8,6 @@
 int main(void)
 {
     GameState game;
-
     int key;
 
     const char *message = "Place a stone.";
@@ -27,8 +26,15 @@ int main(void)
 
         printf("\nGame Mode: Two Player\n");
 
-        printf("Current Turn: %s\n",
-               getPlayerName(game.currentPlayer));
+        if (!game.gameOver)
+        {
+            printf("Current Turn: %s\n",
+                   getPlayerName(game.currentPlayer));
+        }
+        else
+        {
+            printf("Game Status: Finished\n");
+        }
 
         // Display the board
         printBoard(
@@ -43,6 +49,39 @@ int main(void)
 
         printf("Move Count: %d\n",
                game.moveCount);
+
+        // Display final game results
+        if (game.gameOver)
+        {
+            printf("\n========================\n");
+            printf("       GAME OVER        \n");
+            printf("========================\n");
+
+            if (game.isDraw)
+            {
+                printf("Result: DRAW!\n");
+            }
+            else
+            {
+                printf("Winner: %s\n",
+                       getPlayerName(game.winner));
+            }
+
+            printf("Total Moves: %d\n",
+                   game.moveCount);
+
+            printf("\nPress ESC to exit.\n");
+
+            key = getInput();
+
+            if (key == KEY_ESC)
+            {
+                game.running = 0;
+            }
+
+            // Prevent further gameplay
+            continue;
+        }
 
         printf("\nArrow Keys : Move Cursor\n");
         printf("Enter      : Place Stone\n");
