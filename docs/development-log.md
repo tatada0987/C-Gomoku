@@ -249,6 +249,75 @@ The current design ends matches and displays results, but does not ask for a rem
 
 ---
 
+## 2026-12-06
+
+### Step 6. Main Menu and Restart System
+
+**Status:** Implementation supplied; local integration, compilation, interaction tests and GitHub upload pending. The developer requested advancement after Step 5, but detailed local Step 5 results have not been recorded.
+
+### Development Objectives
+
+- Add keyboard-controlled main menu and rules screen.
+- Allow local two-player match selection and application exit.
+- Ask whether to play again after a victory or draw.
+- Reuse initGame() to reset every board cell and game-state field.
+- Return to the main menu after declining a rematch or pressing ESC.
+- Separate application navigation, match execution and presentation.
+
+### Implementation Details
+
+- Prepare include/menu.h with MenuOption and menu function declarations.
+- Prepare src/menu.c with showMainMenu(), showRules() and askRestart().
+- Use parallel menu label/action arrays, modulo-based selection and two-option toggling.
+- Refactor main.c into main(), playGame(), displayGame() and displayResult().
+- Preserve existing board, input, game and automated game-logic test modules.
+- Reuse initGame() on YES; return to the menu on NO or ESC.
+- Use carriage return and fflush(stdout) to update rematch choices while preserving the final board.
+- Update the build command and project documentation.
+
+### Technologies and Design Considerations
+
+Enumerations, arrays of string pointers, modulo arithmetic, switch statements, nested loops, static functions, const structure pointers, function reuse and console output buffering. The application loop remains separate from the match loop. A rematch does not recursively invoke playGame(). Existing victory and draw logic remains unchanged. ESC during a match discards the match without saving.
+
+### Build and Run
+
+```powershell
+gcc src/main.c src/board.c src/input.c src/game.c src/menu.c -Iinclude -Wall -Wextra -o gomoku.exe
+if ($LASTEXITCODE -eq 0) { .\gomoku.exe }
+```
+
+### Local Verification Checklist
+
+| Test | Result |
+|---|---|
+| Windows compilation and launch | Pending |
+| Main menu navigation and wrap | Pending |
+| Two-player selection | Pending |
+| Rules screen and return | Pending |
+| Victory and draw result prompt | Pending |
+| YES resets board, player, cursor, count and flags | Pending |
+| NO and ESC return to main menu | Pending |
+| ESC during active match | Pending |
+| Repeated rematches | Pending |
+| Invalid menu keys | Pending |
+| Exit selection and main-menu ESC | Pending |
+| Existing automated game logic tests | Pending |
+| GitHub upload | Pending |
+
+### Problems Encountered and Troubleshooting
+
+No new Step 6 local error or test outcome has been reported yet. Record actual problems and solutions here after implementation.
+
+### Learning Objectives
+
+Explain enum-based menu dispatch, wraparound arithmetic, the distinction between application and match loops, const state parameters, and the benefits of reusing a single initialization function.
+
+### Next Steps
+
+Verify the menu workflow locally, rerun the existing game logic tests, commit the tested changes, and implement undo with a move-history stack in Step 7.
+
+---
+
 ## Overall Development Summary
 
 | Step | Development stage | Status |
@@ -258,7 +327,7 @@ The current design ends matches and displays results, but does not ask for a rem
 | 3 | Keyboard input and cursor control | Completed (reported) |
 | 4 | Turn-based gameplay | Completed (reported) |
 | 5 | Win and draw detection | Implementation prepared; local verification pending |
-| 6 | Main menu and restart | Planned |
+| 6 | Main menu and restart | Implementation supplied; local verification pending |
 | 7 | Undo | Planned |
 | 8 | Save and load | Planned |
 | 9 | AI opponent | Planned |
@@ -268,6 +337,6 @@ The current design ends matches and displays results, but does not ask for a rem
 | 13 | Final documentation | Planned |
 | 14 | Release and submission | Planned |
 
-**Last updated:** December 5, 2026
+**Last updated:** December 6, 2026
 
 **Attribution note:** ChatGPT provided development explanations, sample code, tests and documentation drafts. The developer must review, understand and independently implement or adapt the material according to the course's authorship and attribution requirements. Dates follow the recorded development stages; local results should be updated to match actual work.
