@@ -28,8 +28,8 @@ I selected Gomoku because of my interest in game programming and because it prov
 - Five or more consecutive stones of one color in any of the four axes win.
 - A full board with no winner is a draw; victory takes precedence over a draw.
 - No additional stones may be placed after the result is determined.
-- The final board and result remain visible until ESC is pressed.
-- Restart and menu selection are planned for Step 6.
+- The final board and result remain visible during the rematch prompt.
+- Select YES to start a fresh match or NO/ESC to return to the main menu.
 
 ## 5. Features
 
@@ -39,7 +39,7 @@ I selected Gomoku because of my interest in game programming and because it prov
 - [x] Keyboard input, cursor movement, and cursor highlighting
 - [x] Boundary validation and stone placement
 - [x] Duplicate move prevention and move counter
-- [x] ESC termination
+- [x] ESC navigation and application termination from the menu
 - [x] Local two-player mode and turn management
 - [x] Current player display and GameState structure
 - [x] Four-axis victory detection (five or more stones)
@@ -47,9 +47,9 @@ I selected Gomoku because of my interest in game programming and because it prov
 - [x] Winner and final result display
 - [x] Post-game move prevention
 - [x] Automated game logic test source
-- [ ] Main menu and restart system
+- [x] Main menu, rules screen and restart system (implementation supplied; local verification pending)
 
-The Step 5 checkboxes describe the supplied implementation. Local Windows testing and the final commit must be confirmed by the developer.
+The Step 5 and Step 6 checkboxes describe the supplied implementation. Local Windows testing and the final commit must be confirmed by the developer.
 
 ### Additional Features
 
@@ -77,7 +77,7 @@ The Step 5 checkboxes describe the supplied implementation. Local Windows testin
 
 ## 7. Technologies and Programming Concepts
 
-**Currently used:** two-dimensional arrays, macro constants, nested loops, conditional and switch statements, functions, pointers, extern declarations, header files, structures, typedef, structure pointers, modular programming, real-time keyboard input, game loop, input validation, game state management, directional vectors, bidirectional linear search, early termination, and assertion-based testing.
+**Currently used:** two-dimensional arrays, macro constants, nested loops, conditional and switch statements, functions, pointers, extern declarations, header files, structures, typedef, structure pointers, modular programming, real-time keyboard input, game loop, input validation, game state management, directional vectors, bidirectional linear search, early termination, assertion-based testing, enumerations, menu state, cyclic selection with modulo, and nested application/match loops.
 
 **Planned:** stacks, file I/O, recursion, random number generation, heuristic evaluation, Minimax, and Alpha-Beta Pruning.
 
@@ -89,11 +89,13 @@ C-Gomoku/
 │   ├── main.c
 │   ├── board.c
 │   ├── input.c
-│   └── game.c
+│   ├── game.c
+│   └── menu.c
 ├── include/
 │   ├── board.h
 │   ├── input.h
-│   └── game.h
+│   ├── game.h
+│   └── menu.h
 ├── tests/
 │   └── test_game.c
 ├── docs/
@@ -105,7 +107,8 @@ C-Gomoku/
 
 | Module / file | Responsibility |
 |---|---|
-| main.c | Game loop, interface, input dispatch, result display |
+| main.c | Application loop, match loop, interface, input dispatch and result display |
+| menu.c / menu.h | Main menu, rules screen, rematch selection and MenuOption enum |
 | board.c / board.h | Board data, rendering, placement validation, constants |
 | input.c / input.h | Keyboard input, cursor movement, key constants |
 | game.c / game.h | GameState, initialization, turns, victory, draw and move processing |
@@ -118,7 +121,8 @@ C-Gomoku/
 ## 9. Program Architecture
 
 ```text
-main.c ──> input.c ──> board.h (board size)
+main.c ──> menu.c ──> input.c
+   ├─────> input.c ──> board.h (board size)
    │
    ├─────> board.c (rendering)
    └─────> game.c ──> board.c (state and placement)
@@ -167,7 +171,7 @@ GameState separates program execution (`running`) from match completion (`gameOv
 - [x] Step 3. Keyboard Input and Cursor Control
 - [x] Step 4. Turn-Based Gameplay
 - [x] Step 5. Win and Draw Detection (implementation supplied; local verification pending)
-- [ ] Step 6. Main Menu and Restart System
+- [x] Step 6. Main Menu and Restart System (implementation supplied; local verification pending)
 
 ### Phase 2 — Advanced Features
 - [ ] Step 7. Undo System
@@ -194,7 +198,7 @@ code .
 Run the following from the project root:
 
 ```powershell
-gcc src/main.c src/board.c src/input.c src/game.c -Iinclude -Wall -Wextra -o gomoku.exe
+gcc src/main.c src/board.c src/input.c src/game.c src/menu.c -Iinclude -Wall -Wextra -o gomoku.exe
 if ($LASTEXITCODE -eq 0) { .\gomoku.exe }
 ```
 
@@ -215,7 +219,7 @@ Expected success message: `All game logic tests passed.` Do not disable assertio
 |---|---|
 | Up / Down / Left / Right Arrow | Move cursor |
 | Enter | Place the current player's stone |
-| ESC | Exit the program |
+| ESC | Return from match or rules to main menu; exit from main menu |
 
 | Symbol | Meaning |
 |---|---|
@@ -226,7 +230,7 @@ Expected success message: `All game logic tests passed.` Do not disable assertio
 | [X] | Cursor on black stone |
 | [O] | Cursor on white stone |
 
-After a match finishes, only ESC is accepted; a rematch prompt will be added in Step 6.
+In the main menu, Up/Down selects an option and Enter confirms. In the result prompt, any arrow key toggles YES/NO, Enter confirms, and ESC returns to the main menu. The rules screen accepts Enter or ESC to return.
 
 ## 14. Gameplay System
 
@@ -253,7 +257,11 @@ The Windows-specific `_getch()` function from `conio.h` reads keys without waiti
 
 ### Game Completion
 
-`playMove()` rejects moves when the game is finished or no longer running. The main loop displays the final board, winner or draw, and total move count; further placement and movement are disabled until the player exits.
+`playMove()` rejects moves when the game is finished or no longer running. The main loop displays the final board, winner or draw, and total move count; further placement and movement are disabled until the player starts a new match or leaves the result screen.
+
+### Menu and Restart
+
+The application loop calls `showMainMenu()` and dispatches a `MenuOption` value. `playGame()` manages a match; `displayGame()` and `displayResult()` render it. `showRules()` displays the rules. `askRestart()` returns 1 for YES and 0 for NO or ESC. YES calls `initGame()` to clear the board, reset the center cursor, restore BLACK, reset moveCount and clear all result flags. NO returns to the main menu. ESC during a match abandons the current match without saving. The selection wraps using modulo; the rematch prompt toggles between two options and refreshes only the selection line with carriage return and fflush(stdout).
 
 ## 15. Testing and Validation
 
@@ -273,13 +281,20 @@ The Windows-specific `_getch()` function from `conio.h` reads keys without waiti
 | Winning final move | Victory takes priority over draw |
 | Moves after game over | Rejected |
 | Reinitialization | Board and result flags reset |
-| Final result and ESC | Correct result displayed; program exits on ESC |
+| Final result and ESC | Correct result displayed; ESC returns to menu |
+| Main menu navigation | Up/Down wrap; Enter selects; ESC exits |
+| Rules screen | Enter or ESC returns to menu |
+| Rematch YES | Empty board, center cursor, black first, zero moves, cleared result flags |
+| Rematch NO | Returns to main menu |
+| Repeated rematches | No stale game data or recursive match calls |
+| Invalid menu key | Selection remains unchanged |
 
 The supplied test source passed against a reconstruction of the board and game modules in a Linux GCC environment with AddressSanitizer and UndefinedBehaviorSanitizer. This is a reference logic check, not a verification of the developer's Windows working copy. Local results should be recorded in the development log.
 
 ## 16. Current Limitations
 
-- Restart and main menu are not implemented yet.
+- Leaving a match discards its current state; persistence is not implemented.
+- Menu and rematch interaction require local Windows verification.
 - Undo, persistence, AI, and match history remain planned.
 - Windows-specific keyboard handling limits portability of the interactive application.
 - Console clearing with system("cls") may cause flicker.
@@ -301,10 +316,10 @@ Final screenshots, measured test results, related research, discussion, and the 
 ## 19. Project Status
 
 **Status:** In Development  
-**Current stage:** Step 5 — Win and Draw Detection  
-**Last updated:** December 5, 2026
+**Current stage:** Step 6 — Main Menu and Restart System  
+**Last updated:** December 6, 2026
 
-Steps 1–4 are reported complete. Step 5 implementation and reference tests have been prepared; integration, Windows testing, and GitHub upload remain to be confirmed. Upon successful local verification, five of fourteen stages (35.7%) will be complete. Next stage: main menu and restart.
+Steps 1–4 are reported complete. Development has advanced past Step 5 at the developer’s request; detailed local Step 5 results have not been recorded. Step 6 implementation is supplied; local compilation, menu tests and upload remain pending. After verification, six of fourteen stages (42.9%) will be complete. Next stage: undo using a move stack.
 
 ## 20. References
 
