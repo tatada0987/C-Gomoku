@@ -4,92 +4,107 @@
 #include "board.h"
 #include "input.h"
 #include "game.h"
+#include "menu.h"
 
-int main(void)
+// Display the game screen
+static void displayGame(
+    const GameState *game,
+    const char *message)
+{
+    system("cls");
+
+    printf("========================\n");
+    printf("         GOMOKU         \n");
+    printf("========================\n");
+
+    printf("\nGame Mode: Two Player\n");
+
+    if (!game->gameOver)
+    {
+        printf("Current Turn: %s\n",
+               getPlayerName(game->currentPlayer));
+    }
+    else
+    {
+        printf("Game Status: Finished\n");
+    }
+
+    printBoard(
+        game->cursorRow,
+        game->cursorCol
+    );
+
+    printf("\nCursor: (%d, %d)\n",
+           game->cursorRow + 1,
+           game->cursorCol + 1);
+
+    printf("Move Count: %d\n",
+           game->moveCount);
+
+    if (!game->gameOver)
+    {
+        printf("\nArrow Keys : Move Cursor\n");
+        printf("Enter      : Place Stone\n");
+        printf("ESC        : Main Menu\n");
+
+        printf("\n%s\n", message);
+    }
+}
+
+// Display the final result
+static void displayResult(const GameState *game)
+{
+    printf("\n========================\n");
+    printf("       GAME OVER        \n");
+    printf("========================\n");
+
+    if (game->isDraw)
+    {
+        printf("Result: DRAW!\n");
+    }
+    else
+    {
+        printf("Winner: %s\n",
+               getPlayerName(game->winner));
+    }
+
+    printf("Total Moves: %d\n",
+           game->moveCount);
+}
+
+// Run a local two-player game
+static void playGame(void)
 {
     GameState game;
     int key;
 
     const char *message = "Place a stone.";
 
-    // Initialize the game
     initGame(&game);
 
-    // Main game loop
     while (game.running)
     {
-        system("cls");
+        displayGame(&game, message);
 
-        printf("========================\n");
-        printf("         GOMOKU         \n");
-        printf("========================\n");
-
-        printf("\nGame Mode: Two Player\n");
-
-        if (!game.gameOver)
-        {
-            printf("Current Turn: %s\n",
-                   getPlayerName(game.currentPlayer));
-        }
-        else
-        {
-            printf("Game Status: Finished\n");
-        }
-
-        // Display the board
-        printBoard(
-            game.cursorRow,
-            game.cursorCol
-        );
-
-        // Display game information
-        printf("\nCursor: (%d, %d)\n",
-               game.cursorRow + 1,
-               game.cursorCol + 1);
-
-        printf("Move Count: %d\n",
-               game.moveCount);
-
-        // Display final game results
+        // Handle the end of a match
         if (game.gameOver)
         {
-            printf("\n========================\n");
-            printf("       GAME OVER        \n");
-            printf("========================\n");
+            displayResult(&game);
 
-            if (game.isDraw)
+            if (askRestart())
             {
-                printf("Result: DRAW!\n");
-            }
-            else
-            {
-                printf("Winner: %s\n",
-                       getPlayerName(game.winner));
+                // Reset all game data
+                initGame(&game);
+
+                message = "New game started!";
+
+                continue;
             }
 
-            printf("Total Moves: %d\n",
-                   game.moveCount);
-
-            printf("\nPress ESC to exit.\n");
-
-            key = getInput();
-
-            if (key == KEY_ESC)
-            {
-                game.running = 0;
-            }
-
-            // Prevent further gameplay
-            continue;
+            // Return to the main menu
+            return;
         }
 
-        printf("\nArrow Keys : Move Cursor\n");
-        printf("Enter      : Place Stone\n");
-        printf("ESC        : Exit Game\n");
-
-        printf("\n%s\n", message);
-
-        // Read keyboard input
         key = getInput();
 
         switch (key)
@@ -134,8 +149,39 @@ int main(void)
                 break;
         }
     }
+}
 
-    printf("\nGame terminated.\n");
+// Application entry point
+int main(void)
+{
+    while (1)
+    {
+        MenuOption option = showMainMenu();
 
-    return 0;
+        switch (option)
+        {
+            case MENU_TWO_PLAYER:
+
+                playGame();
+                break;
+
+            case MENU_RULES:
+
+                showRules();
+                break;
+
+            case MENU_EXIT:
+
+                system("cls");
+
+                printf("========================\n");
+                printf("Thank you for playing!\n");
+                printf("========================\n");
+
+                return 0;
+
+            default:
+                break;
+        }
+    }
 }
