@@ -4,12 +4,12 @@
 
 - Language: C
 - Environment: Windows / Visual Studio Code / GCC
-- Development stage: Step 6 — Main Menu and Restart System
-- Last updated: December 6, 2026
+- Development stage: Step 7 — Undo System
+- Last updated: December 7, 2026
 
 ## 1. Program Overview
 
-C-Gomoku is a keyboard-controlled console game for two local players. It uses a 15x15 integer board, modular source files, and a GameState structure. The current design supports alternating turns, valid placement, victory and draw detection, and final result display. The Step 6 design adds a main menu, rules screen and restart prompt. Advanced features remain planned.
+C-Gomoku is a keyboard-controlled console game for two local players. It uses a 15x15 integer board, modular source files, and a GameState structure. The current design supports alternating turns, valid placement, victory and draw detection, and final result display. The Step 6 design adds a main menu, rules screen and restart prompt. Step 7 introduces a bounded move-history stack and active-match undo.
 
 ## 2. Program Objectives
 
@@ -40,7 +40,7 @@ Implement an interactive board, safe keyboard and array handling, local two-play
 | FR-19 | Display winner or draw and final board | 5 |
 | FR-20 | Provide main menu | 6 |
 | FR-21 | Restart a match | 6 |
-| FR-22 | Undo moves | Planned: 7 |
+| FR-22 | Undo moves | 7 |
 | FR-23 | Save and load data | Planned: 8 |
 | FR-24 | Computer opponent | Planned: 9 |
 | FR-25 | AI difficulties | Planned: 9 |
@@ -57,7 +57,7 @@ Stage numbers indicate the design and supplied implementation, not a guarantee o
 
 ## 4. Game Rules
 
-The game uses freestyle rules. Black moves first; players alternate only after valid placement. Five or more consecutive stones along any of four axes win. An occupied or out-of-bounds position is invalid. A full board without a winner is a draw. After a result, no further moves are permitted. After a result, YES starts a fresh match, while NO or ESC returns to the main menu.
+The game uses freestyle rules. Black moves first; players alternate only after valid placement. Five or more consecutive stones along any of four axes win. An occupied or out-of-bounds position is invalid. A full board without a winner is a draw. During active play, U or u undoes the latest move. After a result, neither further placement nor undo is permitted. After a result, YES starts a fresh match, while NO or ESC returns to the main menu.
 
 ## 5. System Architecture
 
@@ -67,9 +67,9 @@ User -> main.c -> menu.c -> input.c
            |       |
            |       +-> board.h (size constant)
            +-> board.c
-           +-> game.c -> board.c
+           +-> game.c -> board.c + history.c
 
-test_game.c -> game.c + board.c
+test_game.c / test_history.c -> game.c + board.c + history.c
 ```
 
 | Module | Responsibility |
@@ -79,6 +79,7 @@ test_game.c -> game.c + board.c
 | Board | Data, initialization, rendering, placement validation |
 | Input | Windows key decoding and bounded cursor movement |
 | Game | State, turn management, placement orchestration, result evaluation |
+| History | Fixed-capacity LIFO stack of Move records |
 | Test | Noninteractive assertions using board and game modules |
 
 Separating game logic from input allows automated testing without the Windows-specific console dependency. Headers declare the interfaces; source files define the functions.
@@ -108,6 +109,7 @@ typedef struct
     int gameOver;
     int winner;
     int isDraw;
+    MoveHistory history;
 } GameState;
 ```
 
@@ -121,6 +123,7 @@ typedef struct
 | gameOver | int | 0 | Match completion flag |
 | winner | int | EMPTY | Winning stone type |
 | isDraw | int | 0 | Draw flag |
+| history | MoveHistory | top = -1 | Chronological move records |
 
 Functions receive GameState pointers and use the arrow operator to update the original state.
 
@@ -131,7 +134,7 @@ Functions receive GameState pointers and use the arrow operator to update the or
 - A winning match has gameOver=1, winner=BLACK or WHITE, and isDraw=0.
 - A drawn match has gameOver=1, winner=EMPTY, and isDraw=1.
 - A result does not terminate the application. YES resets the match, while NO or ESC returns to the main menu.
-- Future undo/load operations must restore these invariants.
+- In normal gameplay, history.top + 1 equals moveCount and the occupied cell count. Undo maintains all invariants; future loading must restore them.
 
 ## 8. Board Module Design
 
@@ -157,8 +160,9 @@ Related files: include/input.h, src/input.c.
 | KEY_RIGHT | 77 |
 | KEY_ENTER | 13 |
 | KEY_ESC | 27 |
+| KEY_UNDO | 117 (u) |
 
-`getInput()` reads `_getch()` from `conio.h`. If the first value is 0 or 224, it reads a second value and recognizes only supported arrow keys. Otherwise it accepts Enter or ESC and returns -1 for unsupported inputs.
+`getInput()` reads `_getch()` from `conio.h`. If the first value is 0 or 224, it reads a second value and recognizes only supported arrow keys. Otherwise it accepts Enter or ESC, normalizes U/u to KEY_UNDO, and returns -1 for unsupported inputs.
 
 `moveCursor(int key, int *row, int *col)` changes row or column by one, checking the corresponding boundary before modifying the value. This design prevents out-of-range movement and allows the function to update the caller's coordinates.
 
@@ -175,18 +179,21 @@ Related files: include/game.h, src/game.c.
 | countDirection(int row, int col, int dRow, int dCol, int player) | int | Count contiguous matching neighbors along one nonzero unit direction |
 | checkWin(int row, int col, int player) | int | Return 1 if last stone belongs to a winning line |
 | checkDraw(const GameState *game) | int | Return 1 when moveCount is 225 and winner is EMPTY |
+| undoMove(GameState *game) | int | Undo the latest active-match move, or return 0 without modifying state |
 
 `countDirection()` is intended to be called with valid coordinates, player and unit direction vectors by checkWin(). A zero direction returns 0.
 
 ### Initialization
 
-Call initBoard(); set cursor to center, currentPlayer to BLACK, moveCount to zero, running to one, gameOver and isDraw to zero, and winner to EMPTY.
+Call initBoard(); set cursor to center, currentPlayer to BLACK, moveCount to zero, running to one, gameOver and isDraw to zero, and winner to EMPTY; call initHistory(&game->history).
 
 ### Move Processing
 
 ```text
 IF gameOver OR NOT running: RETURN 0
+IF history is full: RETURN 0
 IF placeStone fails: RETURN 0
+Push move record; if push fails, clear the newly placed cell and return 0
 Increment moveCount
 IF checkWin(last row, last col, currentPlayer):
     winner = currentPlayer
@@ -245,6 +252,7 @@ APPLICATION LOOP:
             Read input
             Arrow: move cursor
             Enter: process move and update message
+            U/u: undo move and update message
             ESC: end match loop
         Return to menu
 ```
@@ -274,7 +282,7 @@ During gameplay, display title, mode, current player, board, cursor, move count,
 ## 14. Build Design
 
 ```powershell
-gcc src/main.c src/board.c src/input.c src/game.c src/menu.c -Iinclude -Wall -Wextra -o gomoku.exe
+gcc src/main.c src/board.c src/input.c src/game.c src/menu.c src/history.c -Iinclude -Wall -Wextra -o gomoku.exe
 if ($LASTEXITCODE -eq 0) { .\gomoku.exe }
 ```
 
@@ -283,7 +291,7 @@ if ($LASTEXITCODE -eq 0) { .\gomoku.exe }
 The separate test executable avoids linking the application main() and Windows input module:
 
 ```powershell
-gcc tests/test_game.c src/board.c src/game.c -Iinclude -Wall -Wextra -o test_game.exe
+gcc tests/test_game.c src/board.c src/game.c src/history.c -Iinclude -Wall -Wextra -o test_game.exe
 if ($LASTEXITCODE -eq 0) { .\test_game.exe }
 ```
 
@@ -333,6 +341,16 @@ if ($LASTEXITCODE -eq 0) { .\test_game.exe }
 
 The supplied test_game.c uses assert() and deterministic board fixtures. The full-board draw fixture alternates colors using `(row + col/2) % 2`, checks all cells for absence of a winning line, removes the final black stone, and places it through playMove(). A separate synthetic fixture tests victory priority on the last cell; it is not a complete replay of a legal game. The reference test suite passed in a reconstructed Linux GCC build; interactive Windows tests remain for the developer.
 
+
+### Build and Run Stack and Undo Tests
+
+```powershell
+gcc tests/test_history.c src/board.c src/game.c src/history.c -Iinclude -Wall -Wextra -o test_history.exe
+if ($LASTEXITCODE -eq 0) { .\test_history.exe }
+```
+
+Expected: `All history and undo tests passed.`
+
 ## 16. Victory and Draw Detection Algorithm
 
 ### Directional Search
@@ -367,7 +385,7 @@ After every successful placement, check victory first. If no win exists and move
 
 ## 17. Future System Design
 
-- **Undo:** Store row, column, player and needed prior state in a stack; update count and turn when undoing.
+- **Undo:** Implemented as described in Section 20; redo and post-result undo are outside the current scope.
 - **Save/load:** Serialize board, state and move history; validate loaded values and maintain invariants.
 - **AI:** Random valid moves, heuristic attack/defense evaluation, then optional Minimax with Alpha-Beta Pruning.
 - **History/replay:** Store completed matches and chronological moves.
@@ -375,8 +393,30 @@ After every successful placement, check victory first. If no win exists and move
 
 ## 18. Current Implementation Status
 
-Steps 1–4 are reported complete. The developer requested advancement after Step 5, but detailed local test results are not recorded. Step 6 code is supplied and is pending Windows verification and repository integration. The design covers the instructor’s core game and restart requirements once verified.
+Steps 1–4 are reported complete. The developer requested advancement after Step 5, but detailed local test results are not recorded. Step 6 and Step 7 code are supplied and are pending local Windows verification and repository integration. The design covers the instructor’s core game and restart requirements once verified.
 
 ## 19. Conclusion
 
-The design separates board storage, input, match logic, and presentation. Bidirectional last-move search provides a compact and efficient victory algorithm, and explicit result flags allow safe termination and future restart support. The menu and rematch design reuses existing initialization and game logic. The next stage will introduce a move-history stack for undo.
+The design separates board storage, input, match logic, and presentation. Bidirectional last-move search provides a compact and efficient victory algorithm, and explicit result flags allow safe termination and future restart support. The menu and rematch design reuses existing initialization and game logic. The move-history stack extends this architecture and prepares the project for save/load and replay.
+
+## 20. Move History and Undo Design
+
+Related files: include/history.h and src/history.c.
+
+```c
+#define MAX_MOVES (BOARD_SIZE * BOARD_SIZE)
+typedef struct { int row, col, player; } Move;
+typedef struct { Move moves[MAX_MOVES]; int top; } MoveHistory;
+```
+
+| Function | Contract |
+|---|---|
+| initHistory | Set top to -1 |
+| isHistoryEmpty / isHistoryFull | Check stack bounds |
+| pushMove | Append a record or return 0 if full |
+| popMove | Copy latest record to output and decrement top, or return 0 if empty |
+| peekMove | Copy latest record without changing top, or return 0 if empty |
+
+Undo algorithm: reject if gameOver, not running, count is zero, or history size differs from moveCount. Peek and validate coordinates, player and matching board cell. Pop the record, clear the cell, decrement moveCount, restore currentPlayer to the removed stone's player, and restore the cursor to its position. No result flags need changing because undo is restricted to active matches. Invalid placement never pushes a record. Restart resets top to -1. The board and history remain synchronized during normal play. Existing synthetic draw fixtures bypass ordinary history construction and are used only to test result detection, not undo.
+
+Push, pop, peek and undo are O(1); the stack reserves O(N^2) storage. The new tests exercise overflow, underflow, LIFO order, peek, valid and invalid placement, repeated undo, reset, and post-result rejection. Interactive U/u and menu behavior require Windows testing.
