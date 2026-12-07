@@ -44,8 +44,9 @@ static void displayGame(
     if (!game->gameOver)
     {
         printf("\nArrow Keys : Move Cursor\n");
-        printf("Enter      : Place Stone\n");
-        printf("ESC        : Main Menu\n");
+    printf("Enter      : Place Stone\n");
+    printf("U          : Undo Last Move\n");
+    printf("ESC        : Main Menu\n");
 
         printf("\n%s\n", message);
     }
@@ -139,13 +140,26 @@ static void playGame(void)
 
                 break;
 
+            case KEY_UNDO:
+
+                if (undoMove(&game))
+                {
+                     message = "Last move has been undone.";
+                }
+                else
+                {
+                    message = "No move to undo!";
+                }
+
+                    break;
+
             case KEY_ESC:
 
                 game.running = 0;
 
                 break;
 
-            default:
+                default:
                 break;
         }
     }

@@ -9,7 +9,10 @@
 #define KEY_ENTER 13
 #define KEY_ESC 27
 
+#define KEY_UNDO 117
+
 int getInput(void);
+
 void moveCursor(int key, int *row, int *col);
 
 #endif

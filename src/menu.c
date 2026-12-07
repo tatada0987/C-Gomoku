@@ -1,8 +1,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "menu.h"
+#include "board.h"
 #include "input.h"
+#include "game.h"
+#include "menu.h"
 
 // Display the main menu
 MenuOption showMainMenu(void)
@@ -100,6 +102,8 @@ void showRules(void)
     printf("6. Horizontal, vertical, and diagonal lines count.\n");
     printf("7. A full board without a winner is a draw.\n");
     printf("8. Invalid moves do not change the turn.\n");
+    printf("9. Press U to undo the most recent move.\n");
+    printf("10. Undo is unavailable after the game ends.\n");
 
     printf("\nPress Enter or ESC to return.\n");
 
