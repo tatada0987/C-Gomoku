@@ -16,6 +16,9 @@ void initGame(GameState *game)
     game->gameOver = 0;
     game->winner = EMPTY;
     game->isDraw = 0;
+
+    // Initialize the move history
+    initHistory(&game->history);
 }
 
 // Change the current player's turn
@@ -135,8 +138,14 @@ int checkDraw(const GameState *game)
 // Process the current player's move
 int playMove(GameState *game)
 {
-    // Prevent moves after the game ends
+    // Reject moves after the game ends
     if (game->gameOver || !game->running)
+    {
+        return 0;
+    }
+
+    // Check history capacity
+    if (isHistoryFull(&game->history))
     {
         return 0;
     }
@@ -150,9 +159,24 @@ int playMove(GameState *game)
         return 0;
     }
 
+    // Create a move record
+    Move move;
+
+    move.row = game->cursorRow;
+    move.col = game->cursorCol;
+    move.player = game->currentPlayer;
+
+    // Save the move in the stack
+    if (!pushMove(&game->history, move))
+    {
+        board[move.row][move.col] = EMPTY;
+
+        return 0;
+    }
+
     game->moveCount++;
 
-    // Check for victory before changing turns
+    // Check for victory
     if (checkWin(
         game->cursorRow,
         game->cursorCol,
@@ -173,7 +197,7 @@ int playMove(GameState *game)
         return 1;
     }
 
-    // Change turns if the game continues
+    // Change turns
     changeTurn(game);
 
     return 1;
@@ -192,4 +216,67 @@ const char *getPlayerName(int player)
     }
 
     return "Unknown Player";
+}
+
+// Undo the most recent move
+int undoMove(GameState *game)
+{
+    Move move;
+
+    // Undo is only available during an active match
+    if (game->gameOver || !game->running)
+    {
+        return 0;
+    }
+
+    // Check the move count and history size
+    if (game->moveCount <= 0 ||
+        game->history.top + 1 != game->moveCount)
+    {
+        return 0;
+    }
+
+    // Read the latest move
+    if (!peekMove(&game->history, &move))
+    {
+        return 0;
+    }
+
+    // Validate the recorded position
+    if (move.row < 0 || move.row >= BOARD_SIZE ||
+        move.col < 0 || move.col >= BOARD_SIZE)
+    {
+        return 0;
+    }
+
+    // Validate the recorded player
+    if (move.player != BLACK && move.player != WHITE)
+    {
+        return 0;
+    }
+
+    // Verify that the record matches the board
+    if (board[move.row][move.col] != move.player)
+    {
+        return 0;
+    }
+
+    // Remove the latest move from the stack
+    if (!popMove(&game->history, &move))
+    {
+        return 0;
+    }
+
+    // Remove the stone from the board
+    board[move.row][move.col] = EMPTY;
+
+    // Restore the previous game state
+    game->moveCount--;
+
+    game->currentPlayer = move.player;
+
+    game->cursorRow = move.row;
+    game->cursorCol = move.col;
+
+    return 1;
 }
