@@ -16,7 +16,7 @@ I selected Gomoku because of my interest in game programming and because it prov
 - Apply arrays, functions, pointers, structures, and modular programming.
 - Implement keyboard input, turn management, and victory detection.
 - Validate game rules with repeatable tests.
-- Explore stacks, file I/O, and game-search algorithms in future stages.
+- Apply stacks and explore file I/O, and game-search algorithms in future stages.
 - Maintain development records using Git and GitHub.
 
 ## 4. Game Rules
@@ -53,7 +53,7 @@ The Step 5 and Step 6 checkboxes describe the supplied implementation. Local Win
 
 ### Additional Features
 
-- [ ] Undo system
+- [x] Undo system (implementation supplied; local verification pending)
 - [ ] Save and load system
 - [ ] Player vs AI mode
 - [ ] Random move AI
@@ -77,9 +77,9 @@ The Step 5 and Step 6 checkboxes describe the supplied implementation. Local Win
 
 ## 7. Technologies and Programming Concepts
 
-**Currently used:** two-dimensional arrays, macro constants, nested loops, conditional and switch statements, functions, pointers, extern declarations, header files, structures, typedef, structure pointers, modular programming, real-time keyboard input, game loop, input validation, game state management, directional vectors, bidirectional linear search, early termination, assertion-based testing, enumerations, menu state, cyclic selection with modulo, and nested application/match loops.
+**Currently used:** two-dimensional arrays, macro constants, nested loops, conditional and switch statements, functions, pointers, extern declarations, header files, structures, typedef, structure pointers, modular programming, real-time keyboard input, game loop, input validation, game state management, directional vectors, bidirectional linear search, early termination, assertion-based testing, enumerations, menu state, cyclic selection with modulo, and nested application/match loops, array-based LIFO stacks, push, pop, peek, and state restoration.
 
-**Planned:** stacks, file I/O, recursion, random number generation, heuristic evaluation, Minimax, and Alpha-Beta Pruning.
+**Planned:** file I/O, recursion, random number generation, heuristic evaluation, Minimax, and Alpha-Beta Pruning.
 
 ## 8. Project Structure
 
@@ -90,14 +90,17 @@ C-Gomoku/
 │   ├── board.c
 │   ├── input.c
 │   ├── game.c
-│   └── menu.c
+│   ├── menu.c
+│   └── history.c
 ├── include/
 │   ├── board.h
 │   ├── input.h
 │   ├── game.h
-│   └── menu.h
+│   ├── menu.h
+│   └── history.h
 ├── tests/
-│   └── test_game.c
+│   ├── test_game.c
+│   └── test_history.c
 ├── docs/
 │   ├── design.md
 │   └── development-log.md
@@ -112,6 +115,8 @@ C-Gomoku/
 | board.c / board.h | Board data, rendering, placement validation, constants |
 | input.c / input.h | Keyboard input, cursor movement, key constants |
 | game.c / game.h | GameState, initialization, turns, victory, draw and move processing |
+| history.c / history.h | Move records and bounded LIFO stack |
+| tests/test_history.c | Stack and undo regression tests |
 | tests/test_game.c | Independent assertion-based logic tests |
 | docs/design.md | Program architecture and algorithm design |
 | docs/development-log.md | Development history and troubleshooting |
@@ -125,9 +130,9 @@ main.c ──> menu.c ──> input.c
    ├─────> input.c ──> board.h (board size)
    │
    ├─────> board.c (rendering)
-   └─────> game.c ──> board.c (state and placement)
+   └─────> game.c ──> board.c (state and placement) + history.c
 
-test_game.c ──> game.c + board.c
+test_game.c / test_history.c ──> game.c + board.c + history.c
 ```
 
 Each module has a corresponding header where appropriate. The game logic is independent of Windows keyboard input, allowing the test program to run without interactive console controls.
@@ -158,10 +163,13 @@ typedef struct
     int gameOver;
     int winner;
     int isDraw;
+    MoveHistory history;
 } GameState;
 ```
 
 GameState separates program execution (`running`) from match completion (`gameOver`). The winner is EMPTY until a player wins, and isDraw is set only for a full board without a winner. Structure pointers allow functions to modify the original state.
+
+The Move structure stores row, col and player. MoveHistory contains Move moves[MAX_MOVES] and int top. MAX_MOVES equals BOARD_SIZE * BOARD_SIZE (225). Empty stacks have top = -1.
 
 ## 11. Development Roadmap
 
@@ -174,7 +182,7 @@ GameState separates program execution (`running`) from match completion (`gameOv
 - [x] Step 6. Main Menu and Restart System (implementation supplied; local verification pending)
 
 ### Phase 2 — Advanced Features
-- [ ] Step 7. Undo System
+- [x] Step 7. Undo System (implementation supplied; local verification pending)
 - [ ] Step 8. Game Save and Load System
 - [ ] Step 9. AI Opponent Implementation
 - [ ] Step 10. Match History and Replay
@@ -198,7 +206,7 @@ code .
 Run the following from the project root:
 
 ```powershell
-gcc src/main.c src/board.c src/input.c src/game.c src/menu.c -Iinclude -Wall -Wextra -o gomoku.exe
+gcc src/main.c src/board.c src/input.c src/game.c src/menu.c src/history.c -Iinclude -Wall -Wextra -o gomoku.exe
 if ($LASTEXITCODE -eq 0) { .\gomoku.exe }
 ```
 
@@ -207,11 +215,21 @@ Conditional execution prevents an outdated executable from running after a faile
 ### Build and Run Automated Tests
 
 ```powershell
-gcc tests/test_game.c src/board.c src/game.c -Iinclude -Wall -Wextra -o test_game.exe
+gcc tests/test_game.c src/board.c src/game.c src/history.c -Iinclude -Wall -Wextra -o test_game.exe
 if ($LASTEXITCODE -eq 0) { .\test_game.exe }
 ```
 
 Expected success message: `All game logic tests passed.` Do not disable assertions with `-DNDEBUG` when running these tests. The test executable is separate from the game executable.
+
+
+### Build and Run Stack and Undo Tests
+
+```powershell
+gcc tests/test_history.c src/board.c src/game.c src/history.c -Iinclude -Wall -Wextra -o test_history.exe
+if ($LASTEXITCODE -eq 0) { .\test_history.exe }
+```
+
+Expected: `All history and undo tests passed.`
 
 ## 13. Controls
 
@@ -219,6 +237,7 @@ Expected success message: `All game logic tests passed.` Do not disable assertio
 |---|---|
 | Up / Down / Left / Right Arrow | Move cursor |
 | Enter | Place the current player's stone |
+| U or u | Undo one move during an active match |
 | ESC | Return from match or rules to main menu; exit from main menu |
 
 | Symbol | Meaning |
@@ -237,7 +256,7 @@ In the main menu, Up/Down selects an option and Enter confirms. In the result pr
 The game initializes the board and GameState, displays the current state, reads keyboard input, and processes cursor movement or stone placement. Only a valid move increments moveCount. The result of that move is evaluated before switching turns.
 
 ```text
-Successful placement -> Increment move count
+Successful placement -> Push move record -> Increment move count
     -> Check victory -> If won, store winner and finish
     -> Check draw -> If drawn, finish
     -> Otherwise switch player and continue
@@ -253,7 +272,7 @@ The Windows-specific `_getch()` function from `conio.h` reads keys without waiti
 
 ### Draw Detection
 
-`checkDraw()` tests whether moveCount equals 225 and winner is EMPTY. This is O(1) and relies on the invariant that every successful placement increments moveCount exactly once. Future undo/load features must maintain that invariant. Victory is checked first.
+`checkDraw()` tests whether moveCount equals 225 and winner is EMPTY. This is O(1) and relies on the invariant that every successful placement increments moveCount exactly once. Undo maintains that invariant by removing one occupied cell and decrementing moveCount. Future loading must preserve it too. Victory is checked first.
 
 ### Game Completion
 
@@ -261,7 +280,11 @@ The Windows-specific `_getch()` function from `conio.h` reads keys without waiti
 
 ### Menu and Restart
 
-The application loop calls `showMainMenu()` and dispatches a `MenuOption` value. `playGame()` manages a match; `displayGame()` and `displayResult()` render it. `showRules()` displays the rules. `askRestart()` returns 1 for YES and 0 for NO or ESC. YES calls `initGame()` to clear the board, reset the center cursor, restore BLACK, reset moveCount and clear all result flags. NO returns to the main menu. ESC during a match abandons the current match without saving. The selection wraps using modulo; the rematch prompt toggles between two options and refreshes only the selection line with carriage return and fflush(stdout).
+The application loop calls `showMainMenu()` and dispatches a `MenuOption` value. `playGame()` manages a match; `displayGame()` and `displayResult()` render it. `showRules()` displays the rules. `askRestart()` returns 1 for YES and 0 for NO or ESC. YES calls `initGame()` to clear the board, reset the center cursor, restore BLACK, reset moveCount, clear the history stack and clear all result flags. NO returns to the main menu. ESC during a match abandons the current match without saving. The selection wraps using modulo; the rematch prompt toggles between two options and refreshes only the selection line with carriage return and fflush(stdout).
+
+### Undo System
+
+Each successful move is pushed onto the history stack before result evaluation. Undo peeks at the most recent record, checks it against the board and count, pops it, clears that cell, decrements the count, and restores the player and cursor to the undone move. Empty history and finished matches reject undo without changing state. Stack operations and undo take O(1) time; the stack uses O(N^2) storage.
 
 ## 15. Testing and Validation
 
@@ -288,6 +311,10 @@ The application loop calls `showMainMenu()` and dispatches a `MenuOption` value.
 | Rematch NO | Returns to main menu |
 | Repeated rematches | No stale game data or recursive match calls |
 | Invalid menu key | Selection remains unchanged |
+| Stack capacity and LIFO | Push/pop/peek preserve order and reject overflow/underflow |
+| Undo | Remove latest stone, restore turn and cursor, decrement count |
+| Empty or finished match undo | Reject without changing state |
+| Restart | Clear move history |
 
 The supplied test source passed against a reconstruction of the board and game modules in a Linux GCC environment with AddressSanitizer and UndefinedBehaviorSanitizer. This is a reference logic check, not a verification of the developer's Windows working copy. Local results should be recorded in the development log.
 
@@ -295,7 +322,7 @@ The supplied test source passed against a reconstruction of the board and game m
 
 - Leaving a match discards its current state; persistence is not implemented.
 - Menu and rematch interaction require local Windows verification.
-- Undo, persistence, AI, and match history remain planned.
+- Undo is available only during an active match; no redo is provided. Persistence, AI, and match history remain planned.
 - Windows-specific keyboard handling limits portability of the interactive application.
 - Console clearing with system("cls") may cause flicker.
 - The console uses text-based graphics.
@@ -310,16 +337,17 @@ The project demonstrates practical C programming, data structures, algorithm des
 - [Program Design Document](docs/design.md)
 - [Development Log](docs/development-log.md)
 - [Automated Logic Tests](tests/test_game.c)
+- [Undo and Stack Tests](tests/test_history.c)
 
 Final screenshots, measured test results, related research, discussion, and the project report will be added as development progresses.
 
 ## 19. Project Status
 
 **Status:** In Development  
-**Current stage:** Step 6 — Main Menu and Restart System  
-**Last updated:** December 6, 2026
+**Current stage:** Step 7 — Undo System  
+**Last updated:** December 7, 2026
 
-Steps 1–4 are reported complete. Development has advanced past Step 5 at the developer’s request; detailed local Step 5 results have not been recorded. Step 6 implementation is supplied; local compilation, menu tests and upload remain pending. After verification, six of fourteen stages (42.9%) will be complete. Next stage: undo using a move stack.
+Steps 1–4 are reported complete. Development has advanced through Steps 5 and 6 at the developer’s request; detailed local results are not recorded. Step 7 implementation is supplied; local compilation, undo tests and upload remain pending. After verification, seven of fourteen stages (50%) will be complete. Next stage: save and load.
 
 ## 20. References
 
