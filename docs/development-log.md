@@ -318,6 +318,54 @@ Verify the menu workflow locally, rerun the existing game logic tests, commit th
 
 ---
 
+## 2026-12-07
+
+### Step 7. Undo System Using a Stack
+
+### Development Objectives
+
+Implement a bounded move-history stack, record successful placements, and restore the board, turn, move count and cursor when undoing. Reuse initialization for rematches and prepare history for save/load and replay.
+
+### Implementation Details
+
+- Add history.h and history.c with Move and MoveHistory structures, push, pop, peek, empty/full checks and initialization.
+- Embed MoveHistory in GameState and reset it in initGame().
+- Record successful moves before evaluating results; reject or roll back placement if history cannot be stored.
+- Add undoMove() with active-match and consistency checks.
+- Accept U/u through getInput(); dispatch KEY_UNDO in the match loop and document it in the controls and rules screen.
+- Add independent stack and undo tests and update build commands to link history.c.
+
+### Technologies and Design Considerations
+
+Structures, fixed-size arrays, LIFO stacks, pointer output parameters, bounds validation, state invariants and assertion-based testing. A 225-record capacity is sufficient for the 15x15 board. Undo is O(1) and restores the removed move's player and cursor. Invalid placement is not recorded. Completed matches cannot be undone.
+
+### Verification
+
+| Test | Result |
+|---|---|
+| Local Windows build and launch | Pending |
+| Stack overflow, underflow, LIFO and peek | Pending local verification |
+| Undo and turn/cursor/count restoration | Pending local verification |
+| Empty history, duplicate move and post-result rejection | Pending local verification |
+| Restart clears history | Pending local verification |
+| Existing game tests | Pending local verification |
+| U/u keyboard controls | Pending |
+| GitHub upload | Pending |
+
+### Problems Encountered
+
+No Step 7 local problems have been reported. Record actual errors and resolutions here.
+
+### Learning Objectives
+
+Understand the LIFO principle, stack top indexing, pointer output parameters, constant-time stack operations and synchronization of multiple representations of game state.
+
+### Next Steps
+
+Verify and commit Step 7, then implement file-based saving and loading with validation of the move history and game state.
+
+---
+
 ## Overall Development Summary
 
 | Step | Development stage | Status |
@@ -328,7 +376,7 @@ Verify the menu workflow locally, rerun the existing game logic tests, commit th
 | 4 | Turn-based gameplay | Completed (reported) |
 | 5 | Win and draw detection | Implementation prepared; local verification pending |
 | 6 | Main menu and restart | Implementation supplied; local verification pending |
-| 7 | Undo | Planned |
+| 7 | Undo | Implementation supplied; local verification pending |
 | 8 | Save and load | Planned |
 | 9 | AI opponent | Planned |
 | 10 | Match history and replay | Planned |
@@ -337,6 +385,6 @@ Verify the menu workflow locally, rerun the existing game logic tests, commit th
 | 13 | Final documentation | Planned |
 | 14 | Release and submission | Planned |
 
-**Last updated:** December 6, 2026
+**Last updated:** December 7, 2026
 
 **Attribution note:** ChatGPT provided development explanations, sample code, tests and documentation drafts. The developer must review, understand and independently implement or adapt the material according to the course's authorship and attribution requirements. Dates follow the recorded development stages; local results should be updated to match actual work.
