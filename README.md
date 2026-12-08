@@ -8,7 +8,7 @@ C-Gomoku is a console-based freestyle Gomoku (Five in a Row) game written in C f
 
 ## 2. Project Motivation
 
-I selected Gomoku because of my interest in game programming and because it provides a practical way to apply arrays, functions, pointers, structures, input validation, data structures, and algorithms. The project develops these concepts incrementally, with optional AI opponents, persistence, and match history planned after the core game is complete.
+I selected Gomoku because of my interest in game programming and because it provides a practical way to apply arrays, functions, pointers, structures, input validation, data structures, and algorithms. The project develops these concepts incrementally, with persistence and match history extending the core game. AI opponents have been removed from the project scope.
 
 ## 3. Project Objectives
 
@@ -16,7 +16,7 @@ I selected Gomoku because of my interest in game programming and because it prov
 - Apply arrays, functions, pointers, structures, and modular programming.
 - Implement keyboard input, turn management, and victory detection.
 - Validate game rules with repeatable tests.
-- Apply stacks and explore file I/O, and game-search algorithms in future stages.
+- Apply stacks, file I/O, validated state reconstruction, and match replay.
 - Maintain development records using Git and GitHub.
 
 ## 4. Game Rules
@@ -30,6 +30,7 @@ I selected Gomoku because of my interest in game programming and because it prov
 - No additional stones may be placed after the result is determined.
 - The final board and result remain visible during the rematch prompt.
 - Select YES to start a fresh match or NO/ESC to return to the main menu.
+- S saves an active match; Load Game resumes the latest save. Completed matches are recorded automatically.
 
 ## 5. Features
 
@@ -54,14 +55,9 @@ The Step 5 and Step 6 checkboxes describe the supplied implementation. Local Win
 ### Additional Features
 
 - [x] Undo system (implementation supplied; local verification pending)
-- [ ] Save and load system
-- [ ] Player vs AI mode
-- [ ] Random move AI
-- [ ] Heuristic evaluation AI
-- [ ] Minimax and Alpha-Beta Pruning
-- [ ] AI difficulty settings
-- [ ] Match history and win/loss statistics
-- [ ] Game replay
+- [x] Save and load system (implementation supplied; local verification pending)
+- [x] Match history and win/loss statistics (implementation supplied; local verification pending)
+- [x] Game replay (implementation supplied; local verification pending)
 - [ ] Improved console interface
 
 ## 6. Development Environment
@@ -79,7 +75,7 @@ The Step 5 and Step 6 checkboxes describe the supplied implementation. Local Win
 
 **Currently used:** two-dimensional arrays, macro constants, nested loops, conditional and switch statements, functions, pointers, extern declarations, header files, structures, typedef, structure pointers, modular programming, real-time keyboard input, game loop, input validation, game state management, directional vectors, bidirectional linear search, early termination, assertion-based testing, enumerations, menu state, cyclic selection with modulo, and nested application/match loops, array-based LIFO stacks, push, pop, peek, and state restoration.
 
-**Planned:** file I/O, recursion, random number generation, heuristic evaluation, Minimax, and Alpha-Beta Pruning.
+**New:** text file I/O, versioned serialization, validated move reconstruction, temporary-file replacement, match statistics, date formatting and replay. **Planned:** console UI refinement and final testing.
 
 ## 8. Project Structure
 
@@ -91,16 +87,24 @@ C-Gomoku/
 │   ├── input.c
 │   ├── game.c
 │   ├── menu.c
-│   └── history.c
+│   ├── history.c
+│   ├── save.c
+│   └── records.c
 ├── include/
 │   ├── board.h
 │   ├── input.h
 │   ├── game.h
 │   ├── menu.h
-│   └── history.h
+│   ├── history.h
+│   ├── save.h
+│   └── records.h
 ├── tests/
 │   ├── test_game.c
-│   └── test_history.c
+│   ├── test_history.c
+│   └── test_save.c
+├── data/
+│   ├── save.txt (generated)
+│   └── records.txt (generated)
 ├── docs/
 │   ├── design.md
 │   └── development-log.md
@@ -116,6 +120,9 @@ C-Gomoku/
 | input.c / input.h | Keyboard input, cursor movement, key constants |
 | game.c / game.h | GameState, initialization, turns, victory, draw and move processing |
 | history.c / history.h | Move records and bounded LIFO stack |
+| save.c / save.h | Snapshot serialization and validated restoration |
+| records.c / records.h | Completed match records, statistics and replay |
+| tests/test_save.c | Save/load and record regression tests |
 | tests/test_history.c | Stack and undo regression tests |
 | tests/test_game.c | Independent assertion-based logic tests |
 | docs/design.md | Program architecture and algorithm design |
@@ -132,6 +139,8 @@ main.c ──> menu.c ──> input.c
    ├─────> board.c (rendering)
    └─────> game.c ──> board.c (state and placement) + history.c
 
+main.c ──> save.c ──> game.c + board.c + history.c
+main.c ──> records.c ──> save.c + input.c + board.c
 test_game.c / test_history.c ──> game.c + board.c + history.c
 ```
 
@@ -183,9 +192,9 @@ The Move structure stores row, col and player. MoveHistory contains Move moves[M
 
 ### Phase 2 — Advanced Features
 - [x] Step 7. Undo System (implementation supplied; local verification pending)
-- [ ] Step 8. Game Save and Load System
-- [ ] Step 9. AI Opponent Implementation
-- [ ] Step 10. Match History and Replay
+- [x] Step 8. Game Save and Load System (implementation supplied; local verification pending)
+- Step 9. AI Opponent Implementation — skipped by project decision
+- [x] Step 10. Match History and Replay (implementation supplied; local verification pending)
 
 ### Phase 3 — Project Completion
 - [ ] Step 11. Console UI and Design Improvement
@@ -206,7 +215,7 @@ code .
 Run the following from the project root:
 
 ```powershell
-gcc src/main.c src/board.c src/input.c src/game.c src/menu.c src/history.c -Iinclude -Wall -Wextra -o gomoku.exe
+gcc src/main.c src/board.c src/input.c src/game.c src/menu.c src/history.c src/save.c src/records.c -Iinclude -Wall -Wextra -o gomoku.exe
 if ($LASTEXITCODE -eq 0) { .\gomoku.exe }
 ```
 
@@ -231,6 +240,15 @@ if ($LASTEXITCODE -eq 0) { .\test_history.exe }
 
 Expected: `All history and undo tests passed.`
 
+### Save and Match Record Tests
+
+```powershell
+gcc tests/test_save.c src/board.c src/game.c src/history.c src/save.c src/records.c src/input.c -Iinclude -Wall -Wextra -o test_save.exe
+if ($LASTEXITCODE -eq 0) { .\test_save.exe }
+```
+
+Expected: `All save and record tests passed.` The new persistence test passed on Linux GCC with AddressSanitizer and UndefinedBehaviorSanitizer against reconstructed Step 7 logic and a noninteractive input stub. Windows input, Windows file replacement and the developer's working copy remain unverified.
+
 ## 13. Controls
 
 | Key | Action |
@@ -238,6 +256,7 @@ Expected: `All history and undo tests passed.`
 | Up / Down / Left / Right Arrow | Move cursor |
 | Enter | Place the current player's stone |
 | U or u | Undo one move during an active match |
+| S or s | Save the active match |
 | ESC | Return from match or rules to main menu; exit from main menu |
 
 | Symbol | Meaning |
@@ -272,7 +291,7 @@ The Windows-specific `_getch()` function from `conio.h` reads keys without waiti
 
 ### Draw Detection
 
-`checkDraw()` tests whether moveCount equals 225 and winner is EMPTY. This is O(1) and relies on the invariant that every successful placement increments moveCount exactly once. Undo maintains that invariant by removing one occupied cell and decrementing moveCount. Future loading must preserve it too. Victory is checked first.
+`checkDraw()` tests whether moveCount equals 225 and winner is EMPTY. This is O(1) and relies on the invariant that every successful placement increments moveCount exactly once. Undo maintains that invariant by removing one occupied cell and decrementing moveCount. Loading reconstructs the count and history through validated moves. Victory is checked first.
 
 ### Game Completion
 
@@ -280,11 +299,19 @@ The Windows-specific `_getch()` function from `conio.h` reads keys without waiti
 
 ### Menu and Restart
 
-The application loop calls `showMainMenu()` and dispatches a `MenuOption` value. `playGame()` manages a match; `displayGame()` and `displayResult()` render it. `showRules()` displays the rules. `askRestart()` returns 1 for YES and 0 for NO or ESC. YES calls `initGame()` to clear the board, reset the center cursor, restore BLACK, reset moveCount, clear the history stack and clear all result flags. NO returns to the main menu. ESC during a match abandons the current match without saving. The selection wraps using modulo; the rematch prompt toggles between two options and refreshes only the selection line with carriage return and fflush(stdout).
+The application loop calls `showMainMenu()` and dispatches a `MenuOption` value. `playGame()` manages a match; `displayGame()` and `displayResult()` render it. `showRules()` displays the rules. `askRestart()` returns 1 for YES and 0 for NO or ESC. YES calls `initGame()` to clear the board, reset the center cursor, restore BLACK, reset moveCount, clear the history stack and clear all result flags. NO returns to the main menu. ESC during a match returns to the menu without an automatic save; press S first to preserve progress. The menu also offers Load Game and Match History. The selection wraps using modulo; the rematch prompt toggles between two options and refreshes only the selection line with carriage return and fflush(stdout).
 
 ### Undo System
 
 Each successful move is pushed onto the history stack before result evaluation. Undo peeks at the most recent record, checks it against the board and count, pops it, clears that cell, decrements the count, and restores the player and cursor to the undone move. Empty history and finished matches reject undo without changing state. Stack operations and undo take O(1) time; the stack uses O(N^2) storage.
+
+### Save and Load
+
+The program creates `data/` in the working directory. S writes `data/save.txt`, replacing the previous save only after writing the temporary file successfully. The GOMOKU1 format stores cursor coordinates, move count, result marker, and chronological move records. The loader validates values and replays moves using `playMove()` to reconstruct the board, player turn, count, and history. Invalid files leave existing state unchanged. Only active matches can be saved. The last save remains available until overwritten.
+
+### Match History and Replay
+
+Each completed match is appended once during the result screen to `data/records.txt`, with a local date/time and a validated snapshot. In Match History, Up/Down selects a match, Enter opens its replay, and Left/Right navigates moves. ESC returns to the previous screen. Totals count completed matches, black wins, white wins, and draws, not individual named players. Abandoned matches do not count. Replaying a saved position as a new completed match counts as another match.
 
 ## 15. Testing and Validation
 
@@ -315,14 +342,19 @@ Each successful move is pushed onto the history stack before result evaluation. 
 | Undo | Remove latest stone, restore turn and cursor, decrement count |
 | Empty or finished match undo | Reject without changing state |
 | Restart | Clear move history |
+| Save/load | Restore cursor, turn, board, count and undo history |
+| Invalid save | Reject and retain original state |
+| Match record | Record completed matches; reject unfinished matches |
+| Replay | Navigate without modifying active game state |
 
 The supplied test source passed against a reconstruction of the board and game modules in a Linux GCC environment with AddressSanitizer and UndefinedBehaviorSanitizer. This is a reference logic check, not a verification of the developer's Windows working copy. Local results should be recorded in the development log.
 
 ## 16. Current Limitations
 
-- Leaving a match discards its current state; persistence is not implemented.
+- One save slot is supported; leaving without saving discards unsaved changes.
 - Menu and rematch interaction require local Windows verification.
-- Undo is available only during an active match; no redo is provided. Persistence, AI, and match history remain planned.
+- Undo is available only during an active match; no redo is provided. AI is out of scope.
+- Match statistics are color-based. The history file is append-only; an interrupted append may leave a damaged record that requires manual recovery. Concurrent application instances are not supported.
 - Windows-specific keyboard handling limits portability of the interactive application.
 - Console clearing with system("cls") may cause flicker.
 - The console uses text-based graphics.
@@ -330,7 +362,7 @@ The supplied test source passed against a reconstruction of the board and game m
 
 ## 17. Expected Outcomes
 
-The project demonstrates practical C programming, data structures, algorithm design, state management, modular architecture, testing, documentation, and version control. Future AI and persistence features will extend the completed core gameplay.
+The project demonstrates practical C programming, data structures, algorithm design, state management, modular architecture, testing, documentation, and version control. Persistence and replay extend the core gameplay without an AI opponent.
 
 ## 18. Project Documentation
 
@@ -338,16 +370,17 @@ The project demonstrates practical C programming, data structures, algorithm des
 - [Development Log](docs/development-log.md)
 - [Automated Logic Tests](tests/test_game.c)
 - [Undo and Stack Tests](tests/test_history.c)
+- [Persistence and Records Tests](tests/test_save.c)
 
 Final screenshots, measured test results, related research, discussion, and the project report will be added as development progresses.
 
 ## 19. Project Status
 
 **Status:** In Development  
-**Current stage:** Step 7 — Undo System  
-**Last updated:** December 7, 2026
+**Current stage:** Steps 8 and 10 — Save/Load and Match History  
+**Last updated:** December 8, 2026
 
-Steps 1–4 are reported complete. Development has advanced through Steps 5 and 6 at the developer’s request; detailed local results are not recorded. Step 7 implementation is supplied; local compilation, undo tests and upload remain pending. After verification, seven of fourteen stages (50%) will be complete. Next stage: save and load.
+Steps 1–4 are reported complete. Steps 5–8 and 10 have supplied implementations; local verification and repository integration must be confirmed. Step 9 is intentionally skipped. After verification, 9 of 13 in-scope stages (69.2%) will be complete. Next stage: Step 11, console UI improvement.
 
 ## 20. References
 
