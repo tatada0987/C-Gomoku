@@ -53,3 +53,14 @@ dkms.conf
 
 # debug information files
 *.dwo
+
+# Local game data
+data/save.txt
+data/save.txt.tmp
+data/records.txt
+
+# Executable files
+*.exe
+
+# Temporary files
+*.tmp
