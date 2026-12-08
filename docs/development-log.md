@@ -354,7 +354,7 @@ Structures, fixed-size arrays, LIFO stacks, pointer output parameters, bounds va
 
 ### Problems Encountered
 
-No Step 7 local problems have been reported. Record actual errors and resolutions here.
+The developer reported unrecognized menu declarations (MenuOption, askRestart, showMainMenu) during compilation and a Git pathspec error when using git add menu.h. The proposed corrections were a unique header guard and complete declarations in include/menu.h, checking includes, and staging via git add include/menu.h. The final outcome was not explicitly reported.
 
 ### Learning Objectives
 
@@ -363,6 +363,54 @@ Understand the LIFO principle, stack top indexing, pointer output parameters, co
 ### Next Steps
 
 Verify and commit Step 7, then implement file-based saving and loading with validation of the move history and game state.
+
+---
+
+## 2026-12-08
+
+### Step 8. Game Save and Load
+
+**Objectives:** Persist an active match, reconstruct the board and undo history, and reject invalid files.
+
+**Implementation prepared:** Add save.h and save.c, define a versioned text snapshot, validate moves using playMove(), preserve the previous global board during failed validation, write a temporary save before replacement, and add S/s input and Load Game to the menu. One save slot is provided.
+
+**Technologies:** fopen, fprintf, fscanf, fclose, strtol, structures, array copying, file replacement, and state reconstruction. The board and turn are derived from chronological moves instead of storing duplicate data.
+
+### Step 9. AI Opponent — Skipped
+
+The developer decided to omit the AI opponent and difficulty settings, focusing on local two-player gameplay and data management. Original stage numbers are retained.
+
+### Step 10. Match History, Statistics and Replay
+
+**Implementation prepared:** Add records.h and records.c, append completed matches with date/time and move history, calculate color-based win/draw totals, select previous matches and replay them using arrow keys. Record each completed match once before asking about a rematch. Exclude abandoned matches. Add test_save.c for persistence and record regression checks.
+
+### Verification
+
+| Test | Result |
+|---|---|
+| Linux reference build with sanitizers | Passed |
+| Save, overwrite and restore | Passed in reference build |
+| Undo after loading | Passed in reference build |
+| Missing and duplicate-position saves | Passed in reference build |
+| Completed match record and statistics | Passed in reference build |
+| Windows compilation and keyboard UI | Pending local verification |
+| Draw/white win record and replay navigation | Pending local verification |
+| GitHub integration | Pending |
+
+The reference build reconstructed the prior game logic and used a noninteractive input stub. It does not verify the developer's actual source files, Windows keyboard behavior or Windows-specific file replacement.
+
+### Build Commands
+
+```powershell
+gcc src/main.c src/board.c src/input.c src/game.c src/menu.c src/history.c src/save.c src/records.c -Iinclude -Wall -Wextra -o gomoku.exe
+if ($LASTEXITCODE -eq 0) { .\gomoku.exe }
+gcc tests/test_save.c src/board.c src/game.c src/history.c src/save.c src/records.c src/input.c -Iinclude -Wall -Wextra -o test_save.exe
+if ($LASTEXITCODE -eq 0) { .\test_save.exe }
+```
+
+### Learning Objectives and Next Steps
+
+Understand serialization, file parsing, reconstruction of consistent game state, persistent records and replay. Verify local behavior and commit Steps 8 and 10, then proceed to Step 11 (console UI improvement). Record actual problems and solutions as development proceeds.
 
 ---
 
@@ -377,14 +425,14 @@ Verify and commit Step 7, then implement file-based saving and loading with vali
 | 5 | Win and draw detection | Implementation prepared; local verification pending |
 | 6 | Main menu and restart | Implementation supplied; local verification pending |
 | 7 | Undo | Implementation supplied; local verification pending |
-| 8 | Save and load | Planned |
-| 9 | AI opponent | Planned |
-| 10 | Match history and replay | Planned |
+| 8 | Save and load | Implementation supplied; local verification pending |
+| 9 | AI opponent | Skipped |
+| 10 | Match history and replay | Implementation supplied; local verification pending |
 | 11 | Console UI improvement | Planned |
 | 12 | Testing and debugging | Planned |
 | 13 | Final documentation | Planned |
 | 14 | Release and submission | Planned |
 
-**Last updated:** December 7, 2026
+**Last updated:** December 8, 2026
 
 **Attribution note:** ChatGPT provided development explanations, sample code, tests and documentation drafts. The developer must review, understand and independently implement or adapt the material according to the course's authorship and attribution requirements. Dates follow the recorded development stages; local results should be updated to match actual work.
