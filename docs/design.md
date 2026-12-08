@@ -4,16 +4,16 @@
 
 - Language: C
 - Environment: Windows / Visual Studio Code / GCC
-- Development stage: Step 7 — Undo System
-- Last updated: December 7, 2026
+- Development stage: Steps 8 and 10 — Persistence and Match History
+- Last updated: December 8, 2026
 
 ## 1. Program Overview
 
-C-Gomoku is a keyboard-controlled console game for two local players. It uses a 15x15 integer board, modular source files, and a GameState structure. The current design supports alternating turns, valid placement, victory and draw detection, and final result display. The Step 6 design adds a main menu, rules screen and restart prompt. Step 7 introduces a bounded move-history stack and active-match undo.
+C-Gomoku is a keyboard-controlled console game for two local players. It uses a 15x15 integer board, modular source files, and a GameState structure. The current design supports alternating turns, valid placement, victory and draw detection, and final result display. The Step 6 design adds a main menu, rules screen and restart prompt. Step 7 introduces a bounded move-history stack and active-match undo. Steps 8 and 10 add validated persistence and completed-match replay. Step 9 (AI) is excluded.
 
 ## 2. Program Objectives
 
-Implement an interactive board, safe keyboard and array handling, local two-player gameplay, directional search, reliable match termination, and repeatable automated tests. Maintain an extensible design for menus, undo, persistence, AI, and replay.
+Implement an interactive board, safe keyboard and array handling, local two-player gameplay, directional search, reliable match termination, and repeatable automated tests. Maintain an extensible design for menus, undo, persistence, and replay.
 
 ## 3. Functional Requirements
 
@@ -41,11 +41,11 @@ Implement an interactive board, safe keyboard and array handling, local two-play
 | FR-20 | Provide main menu | 6 |
 | FR-21 | Restart a match | 6 |
 | FR-22 | Undo moves | 7 |
-| FR-23 | Save and load data | Planned: 8 |
-| FR-24 | Computer opponent | Planned: 9 |
-| FR-25 | AI difficulties | Planned: 9 |
-| FR-26 | Match history | Planned: 10 |
-| FR-27 | Replay | Planned: 10 |
+| FR-23 | Save and load data | 8 |
+| FR-24 | Computer opponent | Excluded: 9 |
+| FR-25 | AI difficulties | Excluded: 9 |
+| FR-26 | Match history | 10 |
+| FR-27 | Replay | 10 |
 | FR-28 | Reject moves after match completion | 5 |
 | FR-29 | Prioritize victory over draw | 5 |
 | FR-30 | Independent automated logic tests | 5 |
@@ -80,6 +80,8 @@ test_game.c / test_history.c -> game.c + board.c + history.c
 | Input | Windows key decoding and bounded cursor movement |
 | Game | State, turn management, placement orchestration, result evaluation |
 | History | Fixed-capacity LIFO stack of Move records |
+| Save | Snapshot serialization and restoration |
+| Records | Completed-match storage, statistics and replay |
 | Test | Noninteractive assertions using board and game modules |
 
 Separating game logic from input allows automated testing without the Windows-specific console dependency. Headers declare the interfaces; source files define the functions.
@@ -134,7 +136,7 @@ Functions receive GameState pointers and use the arrow operator to update the or
 - A winning match has gameOver=1, winner=BLACK or WHITE, and isDraw=0.
 - A drawn match has gameOver=1, winner=EMPTY, and isDraw=1.
 - A result does not terminate the application. YES resets the match, while NO or ESC returns to the main menu.
-- In normal gameplay, history.top + 1 equals moveCount and the occupied cell count. Undo maintains all invariants; future loading must restore them.
+- In normal gameplay, history.top + 1 equals moveCount and the occupied cell count. Undo maintains all invariants; loading restores them by replaying validated moves.
 
 ## 8. Board Module Design
 
@@ -216,9 +218,8 @@ Related files: src/main.c, src/menu.c, include/menu.h.
 | Function | Contract |
 |---|---|
 | main() | Dispatch menu actions repeatedly until exit |
-| playGame() | Run a local match; repeat after YES; return after NO or ESC |
+| playGame(int load) | Start or restore a local match; repeat after YES; return after NO or ESC |
 | displayGame(const GameState *game, const char *message) | Render board and state without changing state |
-| displayResult(const GameState *game) | Render winner or draw and total moves |
 | showMainMenu(void) | Return selected MenuOption |
 | showRules(void) | Display rules until Enter or ESC |
 | askRestart(void) | Return 1 for YES; 0 for NO or ESC |
@@ -228,7 +229,9 @@ typedef enum
 {
     MENU_EXIT = 0,
     MENU_TWO_PLAYER,
-    MENU_RULES
+    MENU_RULES,
+    MENU_LOAD,
+    MENU_RECORDS
 } MenuOption;
 ```
 
@@ -239,12 +242,13 @@ APPLICATION LOOP:
     Read menu selection
     IF Exit: terminate application
     IF Rules: display rules and return to menu
-    IF Two Player:
-        Initialize game
+    IF Match History: browse and replay records
+    IF Two Player or Load Game:
+        Initialize or restore game; reject invalid saves
         WHILE running:
             Display game
             IF gameOver:
-                Display result
+                Display result and append completed match once
                 IF askRestart():
                     Initialize game and reset message
                     Continue match loop
@@ -253,11 +257,12 @@ APPLICATION LOOP:
             Arrow: move cursor
             Enter: process move and update message
             U/u: undo move and update message
+            S/s: save active match
             ESC: end match loop
         Return to menu
 ```
 
-The application loop is independent of match completion. The match loop uses existing gameOver and running flags; no recursive restart is needed. The board and GameState are reset together by initGame(). Display functions are static to main.c and accept const state pointers. The game logic remains unchanged from Step 5, including rejection of terminal-state moves. Abandoned matches are not saved. Menu functions depend only on the input module and standard console functions.
+The application loop is independent of match completion. The match loop uses existing gameOver and running flags; no recursive restart is needed. The board and GameState are reset together by initGame(). Display functions are static to main.c and accept const state pointers. The game logic remains unchanged from Step 5, including rejection of terminal-state moves. Abandoned matches are not recorded; a manual save remains available. Menu functions depend only on the input module and standard console functions.
 
 ## 12. Error Handling and Validation
 
@@ -282,7 +287,7 @@ During gameplay, display title, mode, current player, board, cursor, move count,
 ## 14. Build Design
 
 ```powershell
-gcc src/main.c src/board.c src/input.c src/game.c src/menu.c src/history.c -Iinclude -Wall -Wextra -o gomoku.exe
+gcc src/main.c src/board.c src/input.c src/game.c src/menu.c src/history.c src/save.c src/records.c -Iinclude -Wall -Wextra -o gomoku.exe
 if ($LASTEXITCODE -eq 0) { .\gomoku.exe }
 ```
 
@@ -386,14 +391,14 @@ After every successful placement, check victory first. If no win exists and move
 ## 17. Future System Design
 
 - **Undo:** Implemented as described in Section 20; redo and post-result undo are outside the current scope.
-- **Save/load:** Serialize board, state and move history; validate loaded values and maintain invariants.
-- **AI:** Random valid moves, heuristic attack/defense evaluation, then optional Minimax with Alpha-Beta Pruning.
-- **History/replay:** Store completed matches and chronological moves.
+- **Save/load:** Implemented as described in Section 21.
+- **AI:** Excluded by the developer; no AI modes or difficulties are required.
+- **History/replay:** Implemented as described in Section 22.
 - **UI:** Reduce flicker and improve display without changing core game rules.
 
 ## 18. Current Implementation Status
 
-Steps 1–4 are reported complete. The developer requested advancement after Step 5, but detailed local test results are not recorded. Step 6 and Step 7 code are supplied and are pending local Windows verification and repository integration. The design covers the instructor’s core game and restart requirements once verified.
+Steps 1–4 are reported complete. The developer requested advancement after Step 5, but detailed local test results are not recorded. Steps 6–8 and 10 code are supplied and are pending local Windows verification and repository integration. Step 9 is skipped. The design covers the instructor’s core game and restart requirements once verified.
 
 ## 19. Conclusion
 
@@ -420,3 +425,46 @@ typedef struct { Move moves[MAX_MOVES]; int top; } MoveHistory;
 Undo algorithm: reject if gameOver, not running, count is zero, or history size differs from moveCount. Peek and validate coordinates, player and matching board cell. Pop the record, clear the cell, decrement moveCount, restore currentPlayer to the removed stone's player, and restore the cursor to its position. No result flags need changing because undo is restricted to active matches. Invalid placement never pushes a record. Restart resets top to -1. The board and history remain synchronized during normal play. Existing synthetic draw fixtures bypass ordinary history construction and are used only to test result detection, not undo.
 
 Push, pop, peek and undo are O(1); the stack reserves O(N^2) storage. The new tests exercise overflow, underflow, LIFO order, peek, valid and invalid placement, repeated undo, reset, and post-result rejection. Interactive U/u and menu behavior require Windows testing.
+
+
+## 21. Save and Load Design
+
+`save.h` defines Snapshot: row, col, count, result and moves[MAX_MOVES]. Result is -1 for active play, 0 for draw, 1 for black win and 2 for white win. The format uses zero-based coordinates:
+
+```text
+GOMOKU1
+7 8 2 -1
+7 7 1
+7 8 2
+END
+```
+
+The board and next player are derived rather than duplicated. `captureSnapshot()` copies the valid history; `writeSnapshot()` writes text; `readSnapshot()` parses bounded integers and validates format; `restoreSnapshot()` initializes temporary state and applies the moves using `playMove()`. It rejects wrong turns, occupied positions, out-of-range coordinates, moves after completion and result mismatches. Since board storage is global, it backs up the array and restores it on validation-only requests or failures. The game structure is assigned only after full validation. `saveGame()` writes a temporary file then replaces the single save slot; `loadGame()` accepts active snapshots only and rejects trailing data. Saving and restoring require O(N² + MN) worst-case time where M is the number of moves and N is board width, because each replayed move can search four axes. Auxiliary storage is O(N²).
+
+## 22. Match Records and Replay Design
+
+`records.h` defines MatchRecord (local date/time and Snapshot) and MatchStats (total, black, white, draws). Each append starts with `MATCH1 YYYY-MM-DDTHH:MM:SS` followed by a GOMOKU1 snapshot. `appendRecord()` rejects active or invalid matches. It runs once per completed match before the rematch prompt. `readRecords()` streams and validates every match, accumulates statistics and optionally returns a selected record. Replay initializes an empty board, displays the first K moves, and increments or decrements K with arrow keys. It restores the prior global board on exit. Replay never updates statistics. The screen supports one record at a time, Up/Down selection, Enter to replay and ESC to leave. Statistics count colors rather than named players. Appending is not transactional; a truncated record is detected on subsequent reads, and manual recovery may be necessary. The implementation assumes a single process.
+
+## 23. Persistence Test Design
+
+| Case | Expected result |
+|---|---|
+| Missing save | Failure, no state change |
+| Save and overwrite | Latest active snapshot saved |
+| Restore | Board, player, cursor and count restored |
+| Undo after restore | Correct latest stone removed |
+| Duplicate position in file | Rejected, existing state unchanged |
+| Missing record file | Zero statistics |
+| Active match record | Rejected |
+| Completed matches | Correct count, result and move history |
+| Save completed match | Rejected |
+| Replay controls | Navigate from zero moves to final position and return |
+
+### Save and Match Record Tests
+
+```powershell
+gcc tests/test_save.c src/board.c src/game.c src/history.c src/save.c src/records.c src/input.c -Iinclude -Wall -Wextra -o test_save.exe
+if ($LASTEXITCODE -eq 0) { .\test_save.exe }
+```
+
+Expected: `All save and record tests passed.` The new persistence test passed on Linux GCC with AddressSanitizer and UndefinedBehaviorSanitizer against reconstructed Step 7 logic and a noninteractive input stub. Windows input, Windows file replacement and the developer's working copy remain unverified.
