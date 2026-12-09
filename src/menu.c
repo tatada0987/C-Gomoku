@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "menu.h"
 #include "input.h"
+#include "ui.h"
 MenuOption showMainMenu(void)
 {
     const char *options[] = {"Two Player Game", "Load Game", "Match History", "Game Rules", "Exit"};
@@ -9,10 +10,11 @@ MenuOption showMainMenu(void)
     const int count = sizeof options / sizeof options[0];
     int selected = 0;
     for (;;) {
-        system("cls");
-        printf("========== GOMOKU ==========\n\n");
-        for (int i = 0; i < count; ++i) printf("%s%s\n", i == selected ? " > " : "   ", options[i]);
-        printf("\nUp/Down: Select | Enter: Confirm | ESC: Exit\n");
+        uiFrame();
+        uiTitle("G O M O K U  |  MAIN MENU");
+        for (int i = 0; i < count; ++i) uiOption(options[i], i == selected);
+        uiLine("Up/Down: Select | Enter: Confirm | ESC: Exit");
+        uiFinish();
         switch (getInput()) {
             case KEY_UP: selected = (selected+count-1)%count; break;
             case KEY_DOWN: selected = (selected+1)%count; break;
@@ -23,8 +25,9 @@ MenuOption showMainMenu(void)
 }
 void showRules(void)
 {
-    system("cls");
-    printf("GAME RULES\n15x15 board. Black moves first. Alternate valid moves.\n");
+    uiClear();
+    uiTitle("GAME RULES");
+    printf("15x15 board. Black moves first. Alternate valid moves.\n");
     printf("Five or more consecutive stones win in any of four axes.\nFull board without a winner is a draw.\n");
     printf("U: Undo during play. S: Save active match. ESC: Return to menu.\n");
     printf("Completed matches are recorded automatically.\nPress Enter or ESC to return.\n");

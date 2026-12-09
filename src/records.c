@@ -7,6 +7,7 @@
 #include "records.h"
 #include "board.h"
 #include "input.h"
+#include "ui.h"
 
 /* index is zero-based; -1 requests statistics only. */
 int readRecords(const char *path, MatchStats *stats, int index, MatchRecord *selected)
@@ -64,13 +65,15 @@ static void replay(const MatchRecord *r)
             Move m = r->game.moves[i];
             placeStone(m.row, m.col, m.player);
         }
-        system("cls");
-        printf("REPLAY | %s | Result: %s\n", r->date, resultName(r->game.result));
-        printf("Move: %d / %d\n", step, r->game.count);
+        uiFrame();
+        uiTitle("MATCH REPLAY");
+        uiLine("%s | Result: %s", r->date, resultName(r->game.result));
+        uiLine("Move: %d / %d", step, r->game.count);
         int row = step ? r->game.moves[step-1].row : -1;
         int col = step ? r->game.moves[step-1].col : -1;
-        printBoard(row, col);
-        printf("Left/Right: Previous/Next | ESC: Return\n");
+        uiBoard(-1, -1, row, col, step == r->game.count ? r->game.result : EMPTY);
+        uiLine("Left/Right: Previous/Next | ESC: Return");
+        uiFinish();
         int key = getInput();
         if (key == KEY_ESC) break;
         if (key == KEY_LEFT && step > 0) --step;
@@ -84,8 +87,8 @@ void showRecords(void)
     MatchRecord selected;
     int index = 0;
     for (;;) {
-        system("cls");
-        printf("========== MATCH HISTORY ==========\n");
+        uiClear();
+        uiTitle("MATCH HISTORY");
         if (!readRecords(RECORDS_PATH, &stats, -1, NULL)) {
             printf("Cannot read match history. Check the file.\nPress ESC to return.\n");
             while (getInput() != KEY_ESC) {} return;

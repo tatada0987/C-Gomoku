@@ -7,18 +7,24 @@
 #include "menu.h"
 #include "save.h"
 #include "records.h"
+#include "ui.h"
 static void displayGame(const GameState *game, const char *message)
 {
-    system("cls");
-    printf("========== GOMOKU ==========\nGame Mode: Two Player\n");
-    if (game->gameOver) printf("Game Status: Finished\n");
-    else printf("Current Turn: %s\n", getPlayerName(game->currentPlayer));
-    printBoard(game->cursorRow, game->cursorCol);
-    printf("Cursor: (%d, %d)\nMove Count: %d\n", game->cursorRow+1, game->cursorCol+1, game->moveCount);
+    Move last;
+    int lr = -1, lc = -1;
+    if (peekMove(&game->history, &last)) { lr=last.row; lc=last.col; }
+    uiFrame();
+    uiTitle("G O M O K U  |  FIVE IN A ROW");
+    uiLine("Mode: Two Player");
+    if (game->gameOver) uiLine("Game Status: Finished");
+    else uiLine("Current Turn: %s", getPlayerName(game->currentPlayer));
+    uiBoard(game->cursorRow, game->cursorCol, lr, lc, game->winner);
+    uiLine("Cursor: (%d, %d)  |  Move Count: %d", game->cursorRow+1, game->cursorCol+1, game->moveCount);
     if (!game->gameOver) {
-        printf("Arrows: Move | Enter: Place | U: Undo | S: Save | ESC: Menu\n");
-        printf("%s\n", message);
+        uiLine("Arrows: Move | Enter: Place | U: Undo | S: Save | ESC: Menu");
+        uiLine("%s", message);
     }
+    uiFinish();
 }
 static void playGame(int load)
 {
@@ -26,6 +32,7 @@ static void playGame(int load)
     const char *message = "Place a stone.";
     if (load) {
         if (!loadGame(&game, SAVE_PATH)) {
+            uiClear();
             printf("Cannot load game: file missing, invalid or unreadable.\nPress Enter or ESC.\n");
             for (;;) { int key = getInput(); if (key == KEY_ENTER || key == KEY_ESC) return; }
         }
@@ -60,6 +67,8 @@ static void playGame(int load)
 }
 int main(void)
 {
+    uiInit();
+    uiClear();
     _mkdir("data"); /* Existing directory is harmless; I/O functions report failures. */
     for (;;) {
         switch (showMainMenu()) {
@@ -67,7 +76,7 @@ int main(void)
             case MENU_LOAD: playGame(1); break;
             case MENU_RECORDS: showRecords(); break;
             case MENU_RULES: showRules(); break;
-            case MENU_EXIT: system("cls"); printf("Thank you for playing!\n"); return 0;
+            case MENU_EXIT: uiClear(); uiLine("Thank you for playing!"); uiShutdown(); return 0;
         }
     }
 }
