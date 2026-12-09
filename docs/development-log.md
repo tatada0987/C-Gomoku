@@ -414,6 +414,27 @@ Understand serialization, file parsing, reconstruction of consistent game state,
 
 ---
 
+## 2026-12-09
+
+### Step 11. Console UI and Design Improvement
+
+**Objectives:** Improve console readability, reduce flicker, distinguish stones and show cursor, latest move and winning lines while preserving existing functionality.
+
+**Implementation supplied:** Add ui.h/ui.c; integrate the presentation module with main.c, menu.c and records.c. Enable Windows virtual terminal processing and UTF-8 when available. Use cursor-home redraw and erase residual lines; fall back to full clearing in small or unsupported terminals. Provide ASCII stone fallback. Use the history stack to locate the latest retained move and scan four axes to identify winning stones. Keep save format and core game logic unchanged.
+
+**Verification:** Linux syntax checks with reconstructed prior headers and winning-cell assertions (four axes, six stones, interrupted lines, edge cells and invalid coordinates) passed. Windows compilation, font alignment, redraw, persistence regression tests and repository integration are pending. Earlier missing test files were reported as untracked by Git; their final commit and test results are not confirmed.
+
+**Build:**
+
+```powershell
+gcc src/main.c src/board.c src/input.c src/game.c src/menu.c src/history.c src/save.c src/records.c src/ui.c -Iinclude -Wall -Wextra -o gomoku.exe
+if ($LASTEXITCODE -eq 0) { .\gomoku.exe }
+```
+
+**Learning objectives:** Understand separation of presentation from game logic, terminal modes, character encoding and rendering fallbacks. Next: Step 12, systematic regression testing and debugging.
+
+---
+
 ## Overall Development Summary
 
 | Step | Development stage | Status |
@@ -428,11 +449,11 @@ Understand serialization, file parsing, reconstruction of consistent game state,
 | 8 | Save and load | Implementation supplied; local verification pending |
 | 9 | AI opponent | Skipped |
 | 10 | Match history and replay | Implementation supplied; local verification pending |
-| 11 | Console UI improvement | Planned |
+| 11 | Console UI improvement | Implementation supplied; local verification pending |
 | 12 | Testing and debugging | Planned |
 | 13 | Final documentation | Planned |
 | 14 | Release and submission | Planned |
 
-**Last updated:** December 8, 2026
+**Last updated:** December 9, 2026
 
 **Attribution note:** ChatGPT provided development explanations, sample code, tests and documentation drafts. The developer must review, understand and independently implement or adapt the material according to the course's authorship and attribution requirements. Dates follow the recorded development stages; local results should be updated to match actual work.
