@@ -58,7 +58,7 @@ The Step 5 and Step 6 checkboxes describe the supplied implementation. Local Win
 - [x] Save and load system (implementation supplied; local verification pending)
 - [x] Match history and win/loss statistics (implementation supplied; local verification pending)
 - [x] Game replay (implementation supplied; local verification pending)
-- [ ] Improved console interface
+- [x] Improved console interface (implementation supplied; Windows verification pending)
 
 ## 6. Development Environment
 
@@ -75,7 +75,7 @@ The Step 5 and Step 6 checkboxes describe the supplied implementation. Local Win
 
 **Currently used:** two-dimensional arrays, macro constants, nested loops, conditional and switch statements, functions, pointers, extern declarations, header files, structures, typedef, structure pointers, modular programming, real-time keyboard input, game loop, input validation, game state management, directional vectors, bidirectional linear search, early termination, assertion-based testing, enumerations, menu state, cyclic selection with modulo, and nested application/match loops, array-based LIFO stacks, push, pop, peek, and state restoration.
 
-**New:** text file I/O, versioned serialization, validated move reconstruction, temporary-file replacement, match statistics, date formatting and replay. **Planned:** console UI refinement and final testing.
+**New:** text file I/O, versioned serialization, validated move reconstruction, temporary-file replacement, match statistics, date formatting and replay. **Step 11:** Windows virtual terminal rendering, Unicode stone symbols, marker styling and ASCII fallback. **Planned:** final testing.
 
 ## 8. Project Structure
 
@@ -89,7 +89,8 @@ C-Gomoku/
 │   ├── menu.c
 │   ├── history.c
 │   ├── save.c
-│   └── records.c
+│   ├── records.c
+│   └── ui.c
 ├── include/
 │   ├── board.h
 │   ├── input.h
@@ -97,7 +98,8 @@ C-Gomoku/
 │   ├── menu.h
 │   ├── history.h
 │   ├── save.h
-│   └── records.h
+│   ├── records.h
+│   └── ui.h
 ├── tests/
 │   ├── test_game.c
 │   ├── test_history.c
@@ -122,6 +124,7 @@ C-Gomoku/
 | history.c / history.h | Move records and bounded LIFO stack |
 | save.c / save.h | Snapshot serialization and validated restoration |
 | records.c / records.h | Completed match records, statistics and replay |
+| ui.c / ui.h | Console presentation, colors, redraw and winning-line markers |
 | tests/test_save.c | Save/load and record regression tests |
 | tests/test_history.c | Stack and undo regression tests |
 | tests/test_game.c | Independent assertion-based logic tests |
@@ -197,7 +200,7 @@ The Move structure stores row, col and player. MoveHistory contains Move moves[M
 - [x] Step 10. Match History and Replay (implementation supplied; local verification pending)
 
 ### Phase 3 — Project Completion
-- [ ] Step 11. Console UI and Design Improvement
+- [x] Step 11. Console UI and Design Improvement (implementation supplied; local verification pending)
 - [ ] Step 12. Testing and Debugging
 - [ ] Step 13. Project Report and Documentation
 - [ ] Step 14. Final Release and Submission
@@ -215,7 +218,7 @@ code .
 Run the following from the project root:
 
 ```powershell
-gcc src/main.c src/board.c src/input.c src/game.c src/menu.c src/history.c src/save.c src/records.c -Iinclude -Wall -Wextra -o gomoku.exe
+gcc src/main.c src/board.c src/input.c src/game.c src/menu.c src/history.c src/save.c src/records.c src/ui.c -Iinclude -Wall -Wextra -o gomoku.exe
 if ($LASTEXITCODE -eq 0) { .\gomoku.exe }
 ```
 
@@ -243,7 +246,7 @@ Expected: `All history and undo tests passed.`
 ### Save and Match Record Tests
 
 ```powershell
-gcc tests/test_save.c src/board.c src/game.c src/history.c src/save.c src/records.c src/input.c -Iinclude -Wall -Wextra -o test_save.exe
+gcc tests/test_save.c src/board.c src/game.c src/history.c src/save.c src/records.c src/input.c src/ui.c -Iinclude -Wall -Wextra -o test_save.exe
 if ($LASTEXITCODE -eq 0) { .\test_save.exe }
 ```
 
@@ -356,8 +359,8 @@ The supplied test source passed against a reconstruction of the board and game m
 - Undo is available only during an active match; no redo is provided. AI is out of scope.
 - Match statistics are color-based. The history file is append-only; an interrupted append may leave a damaged record that requires manual recovery. Concurrent application instances are not supported.
 - Windows-specific keyboard handling limits portability of the interactive application.
-- Console clearing with system("cls") may cause flicker.
-- The console uses text-based graphics.
+- Small or unsupported terminals use full clearing, which may cause flicker. Unicode glyph width depends on the terminal font.
+- The console uses text-based graphics. Set GOMOKU_ASCII=1 to use X/O instead of Unicode stones.
 - The draw counter assumes synchronized board and move-count state.
 
 ## 17. Expected Outcomes
@@ -377,10 +380,10 @@ Final screenshots, measured test results, related research, discussion, and the 
 ## 19. Project Status
 
 **Status:** In Development  
-**Current stage:** Steps 8 and 10 — Save/Load and Match History  
-**Last updated:** December 8, 2026
+**Current stage:** Step 11 — Console UI Improvement  
+**Last updated:** December 9, 2026
 
-Steps 1–4 are reported complete. Steps 5–8 and 10 have supplied implementations; local verification and repository integration must be confirmed. Step 9 is intentionally skipped. After verification, 9 of 13 in-scope stages (69.2%) will be complete. Next stage: Step 11, console UI improvement.
+Steps 1–4 are reported complete. Steps 5–8 and 10 have supplied implementations; local verification and repository integration must be confirmed. Step 9 is intentionally skipped. Step 11 is supplied; after verification, 10 of 13 in-scope stages (76.9%) will be complete. Next stage: Step 12, testing and debugging.
 
 ## 20. References
 
@@ -400,3 +403,15 @@ Record any additional materials actually consulted, their authors, URLs, license
 ## 22. Copyright and Attribution
 
 This repository is maintained for academic purposes. External code and resources must be identified with appropriate attribution, license information, and descriptions of modifications. AI-assisted material must be disclosed as required by the instructor. No claim of exclusive authorship is made for material not independently authored. Development changes are recorded using Git and GitHub.
+
+## 23. Console UI (Step 11)
+
+`ui.c` enables Windows virtual terminal processing when available. A terminal of at least 72 columns and 36 rows is recommended. It uses cursor-home redraw, line erasure and end-of-frame cleanup instead of clearing every gameplay frame. Filled and hollow circles identify black and white stones; `GOMOKU_ASCII=1` selects X/O. Brackets indicate the cursor, an asterisk marks the latest retained move, and braces/yellow identify winning stones (cursor brackets take priority). Cyan highlights the latest nonwinning move. The main menu and replay use the same presentation module. Game rules and storage formats are unchanged.
+
+```powershell
+$env:GOMOKU_ASCII = "1"
+.\gomoku.exe
+Remove-Item Env:GOMOKU_ASCII
+```
+
+Reference syntax checks and winning-cell assertions passed in Linux using reconstructed headers. Windows rendering and full integration remain pending.
