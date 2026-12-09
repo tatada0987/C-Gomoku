@@ -4,8 +4,8 @@
 
 - Language: C
 - Environment: Windows / Visual Studio Code / GCC
-- Development stage: Steps 8 and 10 — Persistence and Match History
-- Last updated: December 8, 2026
+- Development stage: Step 11 — Console UI Improvement
+- Last updated: December 9, 2026
 
 ## 1. Program Overview
 
@@ -52,6 +52,8 @@ Implement an interactive board, safe keyboard and array handling, local two-play
 | FR-31 | Display rules and return to menu | 6 |
 | FR-32 | Ask whether to play again after win or draw | 6 |
 | FR-33 | Return to menu without saving an abandoned match | 6 |
+| FR-34 | Highlight cursor, latest move and winning stones | 11 |
+| FR-35 | Reduce gameplay redraw flicker with a fallback | 11 |
 
 Stage numbers indicate the design and supplied implementation, not a guarantee of local test success.
 
@@ -82,6 +84,7 @@ test_game.c / test_history.c -> game.c + board.c + history.c
 | History | Fixed-capacity LIFO stack of Move records |
 | Save | Snapshot serialization and restoration |
 | Records | Completed-match storage, statistics and replay |
+| UI | Console rendering, terminal mode management, markers |
 | Test | Noninteractive assertions using board and game modules |
 
 Separating game logic from input allows automated testing without the Windows-specific console dependency. Headers declare the interfaces; source files define the functions.
@@ -148,7 +151,7 @@ Related files: include/board.h, src/board.c.
 | printBoard(int cursorRow, int cursorCol) | void | Render coordinates, stones and highlighted cursor |
 | placeStone(int row, int col, int player) | int | Return 1 for successful placement, 0 for invalid input |
 
-Placement checks row and column boundaries, empty cell status, and valid stone type before updating the array. All cells occupy three characters in the console. The symbols +, X, O indicate empty, black and white positions; brackets highlight the cursor.
+Placement checks row and column boundaries, empty cell status, and valid stone type before updating the array. The original board renderer uses three characters per cell; Step 11 adds a separate four-column presentation renderer. The symbols +, X, O indicate empty, black and white positions; brackets highlight the cursor.
 
 ## 9. Input Module Design
 
@@ -287,7 +290,7 @@ During gameplay, display title, mode, current player, board, cursor, move count,
 ## 14. Build Design
 
 ```powershell
-gcc src/main.c src/board.c src/input.c src/game.c src/menu.c src/history.c src/save.c src/records.c -Iinclude -Wall -Wextra -o gomoku.exe
+gcc src/main.c src/board.c src/input.c src/game.c src/menu.c src/history.c src/save.c src/records.c src/ui.c -Iinclude -Wall -Wextra -o gomoku.exe
 if ($LASTEXITCODE -eq 0) { .\gomoku.exe }
 ```
 
@@ -394,7 +397,7 @@ After every successful placement, check victory first. If no win exists and move
 - **Save/load:** Implemented as described in Section 21.
 - **AI:** Excluded by the developer; no AI modes or difficulties are required.
 - **History/replay:** Implemented as described in Section 22.
-- **UI:** Reduce flicker and improve display without changing core game rules.
+- **UI:** Step 11 supplies cursor-home redraw and styled markers; local verification is pending.
 
 ## 18. Current Implementation Status
 
@@ -463,8 +466,14 @@ The board and next player are derived rather than duplicated. `captureSnapshot()
 ### Save and Match Record Tests
 
 ```powershell
-gcc tests/test_save.c src/board.c src/game.c src/history.c src/save.c src/records.c src/input.c -Iinclude -Wall -Wextra -o test_save.exe
+gcc tests/test_save.c src/board.c src/game.c src/history.c src/save.c src/records.c src/input.c src/ui.c -Iinclude -Wall -Wextra -o test_save.exe
 if ($LASTEXITCODE -eq 0) { .\test_save.exe }
 ```
 
 Expected: `All save and record tests passed.` The new persistence test passed on Linux GCC with AddressSanitizer and UndefinedBehaviorSanitizer against reconstructed Step 7 logic and a noninteractive input stub. Windows input, Windows file replacement and the developer's working copy remain unverified.
+
+## Step 11. Console Presentation Design
+
+The UI module is called by main, menu and records. It reads the global board without modifying game state. `uiInit()` enables virtual terminal processing and UTF-8 on Windows if supported; `uiShutdown()` restores the original console mode and code page on normal exit. `uiFrame()` uses cursor-home redraw for a sufficiently large terminal (72 x 36); `uiLine()` erases residual text and `uiFinish()` clears remaining lines. Otherwise the Windows console uses full clearing. `uiBoard()` uses the cursor coordinates and latest retained stack entry; replay provides its own latest move. `uiWinningCell()` checks the four axes in both directions and returns true for a winner-colored stone belonging to a line of at least five. It is presentation-only and does not decide match outcomes. Worst-case winning highlight rendering costs O(N^3) for an N x N board; ordinary board rendering is O(N^2). The new rendering module does not alter persistence, undo, or victory rules. ASCII fallback avoids Unicode alignment issues. Cursor markers override braces when overlapping; colors remain available on VT terminals.
+
+Verification: reference Linux syntax checks with reconstructed headers and independent winning-cell assertions passed. Actual Windows mode setup, glyph alignment, redraw, menu, replay, save and undo regression checks remain pending.
